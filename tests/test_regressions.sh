@@ -863,6 +863,89 @@ EOF
     else
         fail "personal.lua and floating_menu.sh integrate wonderwall.sh"
     fi
+
+    # 6. Hyprpaper v0.8+ integration: no legacy preload directives; out-of-tree state persistence
+    if ! grep -q "hyprpaper preload" "${ROOT_DIR}/dotfiles/hypr/scripts/wonderwall.sh" \
+       "${ROOT_DIR}/dotfiles/hypr/scripts/wallpaper_picker.sh" \
+       "${ROOT_DIR}/dotfiles/hypr/scripts/toggle_theme.sh" && \
+       ! grep -q "^preload" "${ROOT_DIR}/dotfiles/hypr/hyprpaper.conf"; then
+        ok
+    else
+        fail "scripts and hyprpaper.conf use hyprpaper v0.8+ syntax without legacy preload"
+    fi
+
+    # 7. wonderwall.sh apply writes to HYPRPAPER_STATE_FILE out-of-tree cleanly
+    ww_state="${TMP_DIR}/hyprpaper-state.conf"
+    ww_img="${TMP_DIR}/sample.png"
+    printf 'fake' > "${ww_img}"
+    HYPRPAPER_STATE_FILE="${ww_state}" "${ROOT_DIR}/dotfiles/hypr/scripts/wonderwall.sh" apply "${ww_img}" >/dev/null 2>&1
+    if [[ -f "${ww_state}" ]] && grep -q "path = ${ww_img}" "${ww_state}"; then
+        ok
+    else
+        fail "wonderwall.sh apply persists state to HYPRPAPER_STATE_FILE"
+    fi
+
+    # 8. wallpaper_picker.sh uses index selection (-format i) and delegates apply to wonderwall.sh
+    if grep -q -- "-format i" "${ROOT_DIR}/dotfiles/hypr/scripts/wallpaper_picker.sh" && \
+       grep -q "wonderwall.sh" "${ROOT_DIR}/dotfiles/hypr/scripts/wallpaper_picker.sh"; then
+        ok
+    else
+        fail "wallpaper_picker.sh uses index lookup and delegates to wonderwall.sh"
+    fi
+}
+
+# ── Core engine improvements: shared YAML, unit resolution, json_escape ──────
+{
+    # 1. Shared lib/yaml.sh used by both lib/common.sh and modules/core.sh
+    if [[ -f "${ROOT_DIR}/lib/yaml.sh" ]] && \
+       grep -q "lib/yaml.sh" "${ROOT_DIR}/modules/core.sh" && \
+       grep -q "yaml.sh" "${ROOT_DIR}/lib/common.sh"; then
+        ok
+    else
+        fail "lib/yaml.sh shared by both lib/common.sh and modules/core.sh"
+    fi
+
+    # 2. json_escape and json_escape_var handle quotes, backslashes, tabs, newlines
+    json_ok="$(
+        source "${ROOT_DIR}/lib/common.sh" >/dev/null 2>&1
+        for sample in "" '"' 'foo"' 'a\b' $'line1\n"line2"\t\\'; do
+            esc="$(json_escape "${sample}")"
+            json_escape_var var_esc "${sample}"
+            [[ "${esc}" == "${var_esc}" ]] || { echo "mismatch"; exit 1; }
+            printf '{"v":"%s"}\n' "${esc}" | jq -e . >/dev/null || { echo "invalid"; exit 1; }
+        done
+        echo "OK"
+    )"
+    assert_eq "OK" "${json_ok}" "json_escape & json_escape_var produce valid JSON on edge inputs"
+
+    # 3. sed fallback path escapes multi-line strings cleanly when jq and python3 are hidden
+    NOJQPY_BIN="${TMP_DIR}/nojqpy_bin"
+    mkdir -p "${NOJQPY_BIN}"
+    for tool in bash sed grep awk cat printf tr; do
+        real_path="$(command -v "${tool}" 2>/dev/null)" && ln -sf "${real_path}" "${NOJQPY_BIN}/${tool}"
+    done
+    sed_ok="$(
+        PATH="${NOJQPY_BIN}" bash -c "
+            source '${ROOT_DIR}/lib/common.sh' >/dev/null 2>&1
+            json_escape \$'first\nsecond\"quote\t\\\\end'
+        "
+    )"
+    if printf '{"v":"%s"}\n' "${sed_ok}" | jq -e . >/dev/null 2>&1; then
+        ok
+    else
+        fail "json_escape sed fallback produces valid multi-line JSON" "got: ${sed_ok}"
+    fi
+
+    # 4. resolve_service_unit exists and preserves .timer/.socket suffixes
+    res_ok="$(
+        source "${ROOT_DIR}/lib/common.sh" >/dev/null 2>&1
+        systemctl() {
+            if [[ "$1" == "cat" && "$2" == "reflector.timer" ]]; then return 0; fi
+            return 1
+        }
+        resolve_service_unit "reflector" "system"
+    )"
+    assert_eq "reflector.timer" "${res_ok}" "resolve_service_unit preserves .timer instead of .service"
 }
 
 

@@ -14,6 +14,10 @@
 #   toggle_theme.sh                        ← Auto-detect + last scheme
 # ============================================================
 
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # ── Config paths ─────────────────────────────────────────────
 THEME_DIR="$HOME/.config/hypr/themes/presets"
 HYPR_THEME="$HOME/.config/hypr/theme.lua"
@@ -28,6 +32,26 @@ GTK3_CONFIG="$HOME/.config/gtk-3.0"
 SUPERFILE_CONFIG="$HOME/.config/superfile"
 THEME_STATE="$HOME/.cache/theme_mode"
 SCHEME_STATE="$HOME/.cache/theme_scheme"
+
+# Helper: apply & persist wallpaper via wonderwall.sh (hyprpaper v0.8+ compatible)
+apply_theme_wallpaper() {
+  local img="$1"
+  [[ -f "$img" ]] || return 0
+  if [[ -x "$SCRIPT_DIR/wonderwall.sh" ]]; then
+    "$SCRIPT_DIR/wonderwall.sh" apply "$img" >/dev/null 2>&1 || true
+  elif command -v hyprctl &>/dev/null; then
+    hyprctl hyprpaper wallpaper ",${img},cover" 2>/dev/null || \
+      hyprctl hyprpaper reload ",${img}" 2>/dev/null || true
+  fi
+}
+
+# Helper: reload Waybar/Kitty/Kvantum/GTK safely
+notify_theme() {
+  local title="$1" body="$2" icon="$3"
+  if command -v notify-send &>/dev/null; then
+    notify-send "$title" "$body" -i "$icon" -u low -t 3000 2>/dev/null || true
+  fi
+}
 
 # ── Read state ────────────────────────────────────────────────
 SCHEME=$(cat "$SCHEME_STATE" 2>/dev/null || echo "glassmorphism")
@@ -44,6 +68,7 @@ if [ "${1:-}" == "light" ] || [ "${1:-}" == "dark" ]; then
   TARGET_MODE="$1"
 fi
 
+mkdir -p "$(dirname "$SCHEME_STATE")" 2>/dev/null || true
 if [ -n "${2:-}" ]; then
   SCHEME="$2"
   echo "$SCHEME" > "$SCHEME_STATE"
@@ -58,13 +83,13 @@ echo "$TARGET_MODE" > "$THEME_STATE"
 if [ "$TARGET_MODE" == "light" ]; then
 
   # GTK color scheme
-  gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
-  gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
   if [ -d "/usr/share/icons/Papirus-Light" ] || [ -d "$HOME/.local/share/icons/Papirus-Light" ]; then
-    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Light'
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Light' 2>/dev/null || true
   fi
-  gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice'
-  gsettings set org.gnome.desktop.interface cursor-size 24
+  gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
 
   # ── Hyprland Lua theme ──
   if [ -f "$THEME_DIR/${SCHEME}-light.lua" ]; then
@@ -144,23 +169,19 @@ if [ "$TARGET_MODE" == "light" ]; then
 
   # ── Wallpaper ──
   if [ -f "$HOME/.config/hypr/assets/${SCHEME}-light.jpg" ]; then
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/${SCHEME}-light.jpg" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/${SCHEME}-light.jpg" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/${SCHEME}-light.jpg"
   elif [ -f "$HOME/.config/hypr/assets/${SCHEME}-light.png" ]; then
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/${SCHEME}-light.png" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/${SCHEME}-light.png" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/${SCHEME}-light.png"
   else
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/Arch-Light.png" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/Arch-Light.png" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/Arch-Light.png"
   fi
 
   # Reload Hyprland config
   hyprctl reload 2>/dev/null || true
 
-  notify-send "🌅 Theme Activated" \
+  notify_theme "🌅 Theme Activated" \
     "Scheme: ${SCHEME^} · Light Mode" \
-    -i weather-clear-symbolic \
-    -u low -t 3000
+    weather-clear-symbolic
 
 # ────────────────────────────────────────────────────────────
 # ──  DARK MODE  ───────────────────────────────────────────
@@ -168,13 +189,13 @@ if [ "$TARGET_MODE" == "light" ]; then
 else
 
   # GTK color scheme
-  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-  gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
   if [ -d "/usr/share/icons/Papirus-Dark" ] || [ -d "$HOME/.local/share/icons/Papirus-Dark" ]; then
-    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
   fi
-  gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice'
-  gsettings set org.gnome.desktop.interface cursor-size 24
+  gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
 
   # ── Hyprland Lua theme ──
   if [ -f "$THEME_DIR/${SCHEME}-dark.lua" ]; then
@@ -253,23 +274,19 @@ else
 
   # ── Wallpaper ──
   if [ -f "$HOME/.config/hypr/assets/${SCHEME}-dark.jpg" ]; then
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/${SCHEME}-dark.jpg" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/${SCHEME}-dark.jpg" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/${SCHEME}-dark.jpg"
   elif [ -f "$HOME/.config/hypr/assets/${SCHEME}-dark.png" ]; then
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/${SCHEME}-dark.png" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/${SCHEME}-dark.png" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/${SCHEME}-dark.png"
   else
-    hyprctl hyprpaper preload  "$HOME/.config/hypr/assets/Arch-Dark.png" 2>/dev/null || true
-    hyprctl hyprpaper wallpaper ",$HOME/.config/hypr/assets/Arch-Dark.png" 2>/dev/null || true
+    apply_theme_wallpaper "$HOME/.config/hypr/assets/Arch-Dark.png"
   fi
 
   # Reload Hyprland config
   hyprctl reload 2>/dev/null || true
 
-  notify-send "🌙 Theme Activated" \
+  notify_theme "🌙 Theme Activated" \
     "Scheme: ${SCHEME^} · Dark Mode" \
-    -i weather-clear-night-symbolic \
-    -u low -t 3000
+    weather-clear-night-symbolic
 
 fi
 

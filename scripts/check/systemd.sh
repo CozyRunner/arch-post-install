@@ -55,23 +55,27 @@ check_systemd() {
             done
             ${already_tested} && continue
 
-            # Check if this is a user service (e.g. pipewire, wireplumber)
-            if user_service_exists "${svc}" && ! service_exists "${svc}"; then
-                if user_service_enabled "${svc}" || user_service_active "${svc}"; then
-                    pass "systemd" "user_svc_${svc}" "User service '${svc}' is enabled/active"
+            # Check user vs system scope using the resolved unit type (.service/.timer/.socket)
+            local resolved_user="" resolved_sys=""
+            resolved_user="$(resolve_service_unit "${svc}" "user" 2>/dev/null || true)"
+            resolved_sys="$(resolve_service_unit "${svc}" "system" 2>/dev/null || true)"
+
+            if [[ -n "${resolved_user}" && -z "${resolved_sys}" ]]; then
+                if user_service_enabled "${resolved_user}" || user_service_active "${resolved_user}"; then
+                    pass "systemd" "user_svc_${svc}" "User unit '${resolved_user}' is enabled/active"
                 else
-                    warn "systemd" "user_svc_${svc}" "User service '${svc}' is not enabled" \
-                         "systemctl --user enable --now ${svc}" \
-                         "systemctl --user enable --now ${svc}" \
+                    warn "systemd" "user_svc_${svc}" "User unit '${resolved_user}' is not enabled" \
+                         "Enable user unit ${resolved_user}" \
+                         "systemctl --user enable --now ${resolved_user}" \
                          "enabled" "disabled"
                 fi
-            elif service_exists "${svc}"; then
-                if service_enabled "${svc}"; then
-                    pass "systemd" "svc_${svc}_enabled" "Profile service '${svc}' is enabled"
+            elif [[ -n "${resolved_sys}" ]]; then
+                if service_enabled "${resolved_sys}"; then
+                    pass "systemd" "svc_${svc}_enabled" "Profile service '${resolved_sys}' is enabled"
                 else
-                    warn "systemd" "svc_${svc}_enabled" "Profile service '${svc}' is not enabled" \
-                         "sudo systemctl enable --now ${svc}" \
-                         "sudo systemctl enable --now ${svc}" \
+                    warn "systemd" "svc_${svc}_enabled" "Profile service '${resolved_sys}' is not enabled" \
+                         "Enable system unit ${resolved_sys}" \
+                         "sudo systemctl enable --now ${resolved_sys}" \
                          "enabled" "disabled"
                 fi
             else

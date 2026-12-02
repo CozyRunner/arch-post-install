@@ -6,7 +6,7 @@
 # Used by About This PC (Fastfetch) and CLI utilities.
 # -----------------------------------------------------------------------------
 
-set -uo pipefail
+set -euo pipefail
 
 get_install_epoch() {
   local epoch=""

@@ -393,14 +393,14 @@ render_json() {
         IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
 
         local esc_cat esc_name esc_stat esc_msg esc_det esc_fix esc_exp esc_cur
-        esc_cat="$(json_escape "${cat}")"
-        esc_name="$(json_escape "${name}")"
-        esc_stat="$(json_escape "${status}")"
-        esc_msg="$(json_escape "${msg}")"
-        esc_det="$(json_escape "${details}")"
-        esc_fix="$(json_escape "${fix}")"
-        esc_exp="$(json_escape "${exp}")"
-        esc_cur="$(json_escape "${cur}")"
+        json_escape_var esc_cat "${cat}"
+        json_escape_var esc_name "${name}"
+        json_escape_var esc_stat "${status}"
+        json_escape_var esc_msg "${msg}"
+        json_escape_var esc_det "${details}"
+        json_escape_var esc_fix "${fix}"
+        json_escape_var esc_exp "${exp}"
+        json_escape_var esc_cur "${cur}"
 
         printf '    {\n'
         printf '      "category": "%s",\n' "${esc_cat}"

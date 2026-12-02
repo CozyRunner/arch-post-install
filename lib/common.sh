@@ -143,6 +143,34 @@ user_service_active() {
     systemctl --user is-active --quiet "${svc}" 2>/dev/null
 }
 
+# Resolve a bare or suffixed unit name to the actual installed unit file
+# (preserving .timer / .socket instead of blindly appending .service).
+resolve_service_unit() {
+    local svc="$1"
+    local scope="${2:-system}" # system | user
+    local -a sys_cmd=(systemctl)
+    [[ "${scope}" == "user" ]] && sys_cmd=(systemctl --user)
+
+    command_exists systemctl || return 1
+
+    local candidate
+    if [[ "${svc}" =~ \.(service|timer|socket|target|path|mount)$ ]]; then
+        if "${sys_cmd[@]}" cat "${svc}" &>/dev/null; then
+            echo "${svc}"
+            return 0
+        fi
+        return 1
+    fi
+
+    for candidate in "${svc}.service" "${svc}.timer" "${svc}.socket" "${svc}"; do
+        if "${sys_cmd[@]}" cat "${candidate}" &>/dev/null; then
+            echo "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
 # ── File & Mount Probing ───────────────────────────────────────────────────────
 
 file_exists() {
@@ -238,68 +266,22 @@ is_virtual_machine() {
 }
 
 # ── YAML Parsing Wrappers ──────────────────────────────────────────────────────
-# `yq` is a HARD dependency. The previous grep-based fallback parser computed
-# nesting depth with `${key//[^:]}`, which yields 0 for every dot-separated key
-# (packages.pacman, user.groups, ...), so it returned EMPTY for every nested
-# list while exiting 0. That silently provisioned zero packages and zero group
-# memberships on any system without yq. A loud failure is strictly better than
-# silent corruption, so there is no fallback path by design.
-#
-# Install with: sudo pacman -S --needed yq
-
-YAML_PARSER="yq"
-
-# /**
-#  * require_yaml_parser()
-#  * Verifies the YAML parser is available. Returns non-zero if it is not, so
-#  * callers can fail fast with an actionable message instead of reading an
-#  * empty config.
-#  */
-require_yaml_parser() {
-    if ! command_exists "${YAML_PARSER}"; then
-        echo "Error: required dependency '${YAML_PARSER}' not found in PATH." >&2
-        echo "       This tool reads its declarative state from YAML and will" >&2
-        echo "       refuse to run rather than operate on a mis-parsed config." >&2
-        echo "       Install it with: sudo pacman -S --needed ${YAML_PARSER}" >&2
-        return 1
-    fi
-    return 0
-}
-
-yaml_list_get() {
-    local file="$1" key="$2"
-    if [[ ! -f "${file}" ]]; then
-        return 0
-    fi
-    require_yaml_parser || return 1
-    yq -r ".${key}[]? // empty" "${file}" 2>/dev/null
-}
-
-yaml_value_get() {
-    local file="$1" key="$2"
-    if [[ ! -f "${file}" ]]; then
-        return 0
-    fi
-    require_yaml_parser || return 1
-    yq -r ".${key} // empty" "${file}" 2>/dev/null
-}
-
-_yaml_list_fallback() {
-    # Deprecated: retained only to give a clear error to anything that still
-    # calls it. See require_yaml_parser() for why the fallback was removed.
-    echo "Error: _yaml_list_fallback was removed — 'yq' is a hard dependency." >&2
-    return 1
-}
-
-_yaml_value_fallback() {
-    echo "Error: _yaml_value_fallback was removed — 'yq' is a hard dependency." >&2
-    return 1
-}
+# Shared with modules/core.sh via lib/yaml.sh so both engines use one parser.
+# shellcheck disable=SC1091
+source "${LIB_DIR}/yaml.sh"
 
 # ── JSON String Escaping ───────────────────────────────────────────────────────
 
 json_escape() {
     local str="$1"
+    # Pure-bash fast path when no control characters are present (avoids
+    # spawning jq/python/sed subshells hundreds of times during JSON rendering).
+    if [[ ! "${str}" =~ [[:cntrl:]] ]]; then
+        str="${str//\\/\\\\}"
+        str="${str//\"/\\\"}"
+        printf '%s' "${str}"
+        return 0
+    fi
     # Use python or jq if available, otherwise pure bash/sed
     if command_exists jq; then
         printf '%s' "${str}" | jq -s -R -r '@json' | sed 's/^"//;s/"$//'
@@ -324,4 +306,17 @@ json_escape() {
             -e 's/\t/\\t/g' \
             -e 's/\n/\\n/g'
     fi
+}
+
+# Zero-subshell variant storing escaped JSON string into named variable $1.
+json_escape_var() {
+    local -n __json_dest="$1"
+    local __json_str="$2"
+    if [[ ! "${__json_str}" =~ [[:cntrl:]] ]]; then
+        __json_str="${__json_str//\\/\\\\}"
+        __json_str="${__json_str//\"/\\\"}"
+        __json_dest="${__json_str}"
+        return 0
+    fi
+    __json_dest="$(json_escape "${__json_str}")"
 }

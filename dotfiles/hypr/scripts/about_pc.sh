@@ -6,6 +6,8 @@
 # ║                                                                      ║
 # ╚══════════════════════════════════════════════════════════════════════╝
 
+set -euo pipefail
+
 # Colors (Catppuccin Mocha)
 BLUE='\033[0;34m'
 CYAN='\033[0;36m'
@@ -30,4 +32,4 @@ echo -e "   ${MAGENTA}󰄛${RESET}  Stay sharp. Stay fast. ${BLUE}󱓞${RESET}"
 echo ""
 
 # Keep the window open for the floating terminal
-read -r -p "   Press Enter to close..."
+read -r -p "   Press Enter to close..." || true

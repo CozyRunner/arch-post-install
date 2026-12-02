@@ -119,23 +119,23 @@ confirm_install() {
 
     case "${MODE}" in
         full)
-            echo -e "  • Optimize pacman (parallel downloads, color)"
+            echo -e "  • Optimize pacman (parallel downloads, color) and Reflector mirrors"
             echo -e "  • Update the system (pacman -Syu)"
-            echo -e "  • Install base + Hyprland packages"
-            echo -e "  • Configure ZRAM swap and UFW firewall"
+            echo -e "  • Install base + Hyprland packages (pacman + AUR via yay)"
+            echo -e "  • Configure ZRAM swap, Bluetooth AutoEnable, and UFW firewall (preserving SSH)"
             echo -e "  • Configure Btrfs Snapper automated snapshots (if Btrfs)"
-            echo -e "  • Enable system services"
-            echo -e "  • Configure user account"
+            echo -e "  • Enable base and profile system/user services"
+            echo -e "  • Configure user account, shell, and groups (wheel, docker)"
             echo -e "  • Deploy dotfiles (symlinked to ~/.config/)"
             ;;
         base)
-            echo -e "  • Optimize pacman (parallel downloads, color)"
+            echo -e "  • Optimize pacman (parallel downloads, color) and Reflector mirrors"
             echo -e "  • Update the system (pacman -Syu)"
             echo -e "  • Install base packages"
-            echo -e "  • Configure ZRAM swap and UFW firewall"
+            echo -e "  • Configure ZRAM swap and UFW firewall (preserving SSH)"
             echo -e "  • Configure Btrfs Snapper automated snapshots (if Btrfs)"
-            echo -e "  • Enable base services"
-            echo -e "  • Configure user account"
+            echo -e "  • Enable base services (including sshd, NetworkManager, docker)"
+            echo -e "  • Configure user account, shell, and groups (wheel, docker)"
             ;;
         dotfiles)
             echo -e "  • Deploy Hyprland dotfiles (symlinked to ~/.config/)"

@@ -5,7 +5,7 @@
 # Lists available updates for pacman + AUR packages
 # -----------------------------------------------------------------------------
 
-set -uo pipefail
+set -euo pipefail
 
 # -----------------------------------------------------------------------------
 # Colors
@@ -61,7 +61,7 @@ print_warning() {
 pause_exit() {
   echo
   echo -e "${GRAY}Press any key to exit...${RESET}"
-  read -rn 1
+  read -rn 1 || true
   echo
 }
 
@@ -74,7 +74,7 @@ prompt_update() {
     echo -e "  ${CYAN}[3]${RESET} Full Update (Arch + AUR)"
     echo -e "  ${CYAN}[q]${RESET} Quit"
     echo
-    read -rn 1 -p "  Select an option: " choice
+    read -rn 1 -p "  Select an option: " choice || exit 0
     echo
 
     case "$choice" in

@@ -11,7 +11,7 @@ hl.on("hyprland.start", function()
 
     hl.exec_cmd("waybar")
     hl.exec_cmd("command -v swaync >/dev/null 2>&1 && swaync || dunst")
-    hl.exec_cmd("hyprpaper")
+    hl.exec_cmd("~/.config/hypr/scripts/wonderwall.sh ensure-conf && hyprpaper")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("/usr/bin/kwalletd6")
     hl.exec_cmd("/usr/lib/pam_kwallet_init")

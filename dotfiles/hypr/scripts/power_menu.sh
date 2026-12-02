@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 # Power and User Control Menu using Rofi
 # Designed for Antigravity Waybar theme
 
@@ -25,7 +27,7 @@ POWER_THEME="$HOME/.config/rofi/glassmorphism-power.rasi"
 selection=$(echo -e "$options" | rofi -dmenu -i \
   -p "" \
   -mesg "  $USER_NAME" \
-  -theme "$POWER_THEME")
+  -theme "$POWER_THEME") || true
 
 # If nothing selected, exit quietly
 [[ -z "$selection" ]] && exit 0

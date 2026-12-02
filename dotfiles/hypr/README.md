@@ -106,7 +106,6 @@ hypr/
 ├── hyprpaper.conf             # Wallpaper configuration (hyprlang)
 ├── hypridle.conf              # Idle timeouts and actions (hyprlang)
 ├── hyprlock.conf              # Lock screen layout and style (hyprlang)
-├── wallpaper.sh               # Animated wallpaper startup script
 │
 ├── scripts/                   # Automation scripts
 │   ├── floating_menu.sh       # ⚡ Quick Settings floating menu
@@ -191,7 +190,7 @@ Switches the full desktop between light and dark mode. The menu dynamically dete
 3. Copy theme preset → theme.conf
 4. Apply border colors via hyprctl
 5. Swap waybar color stylesheet → reload waybar
-6. Preload + set wallpaper via hyprpaper
+6. Set wallpaper via hyprpaper (`wallpaper` / `reload`)
 7. Send desktop notification
 ```
 
@@ -222,10 +221,9 @@ Rofi renders these as 200×200px thumbnails using the `wallpaper-picker.rasi` th
 
 **After selection:**
 
-1. Preloads the wallpaper via `hyprctl hyprpaper preload`
-2. Applies it to all monitors via `hyprctl hyprpaper wallpaper`
-3. Updates `hyprpaper.conf` so the choice persists across restarts
-4. Sends a desktop notification confirming the change
+1. Applies the wallpaper immediately via `hyprctl hyprpaper wallpaper` (hyprpaper v0.8+)
+2. Persists the choice to `~/.cache/hypr/hyprpaper-state.conf` (sourced by `hyprpaper.conf`)
+3. Sends a desktop notification confirming the change
 
 ---
 

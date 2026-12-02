@@ -32,7 +32,7 @@ All eleven shared a root cause worth naming: the engine *failed silently*. A mis
 
 `tests/test_regressions.sh` (55 assertions, ~1.5s) locks all eleven in. It is proven to fail against the pre-fix tree — **22 of its 55 assertions fail on a pristine `HEAD` checkout**. Full suite is now **6/6 suites, 121 assertions**.
 
-**Still open:** items 12–48. Item 12 (duplicated YAML accessors) is effectively resolved by item 1 — the two copies no longer exist. Item 10a (planner's parallel `\|` delimiter) is display-only and deferred.
+**Still open:** items 16 (partial — display manager & portal units). Items 10a, 12, 13, 14, 15, 17, 18, and planner batching/serialization optimizations are resolved (items 1–15, 17–20 + performance complete).
 
 ### Notable finding during this pass
 
@@ -305,9 +305,7 @@ Verified: `check base --json`, `check base` and `doctor` all still work end-to-e
 
 ### 10a. Planner records use the same `|` delimiter (found while fixing item 10)
 
-- [ ] `lib/planner.sh:90-99` builds `PLAN_RECORDS` with `|` and sanitises all 7 fields with `${x//|/ - }`. Because *all* fields are sanitised it cannot shift the way `CHECKS_RESULTS` did, so this is display corruption only — but a package, group or service name containing `|` renders as `foo - bar` in `plan` output. Convert to `CHECK_FIELD_SEP` for consistency. Deferred to keep the item-10 diff reviewable and to avoid disturbing the 30 `test_plan.sh` assertions.
-
-
+- [x] **Fixed.** `lib/planner.sh` now uses `CHECK_FIELD_SEP` (`$'\x1f'`) consistently across `PLAN_RECORDS` and both renderers.
 
 ## P2 — Medium
 
@@ -335,49 +333,34 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 
 ### 12. Duplicated YAML parsers that must be fixed together
 
-- [ ] `lib/common.sh:266-319` and `modules/core.sh:163-225` are near-identical copies. Fixing item 1 in only one place reintroduces the bug. Extract into a single sourced file (`lib/yaml.sh`) and have both consumers use it.
+- [x] **Fixed.** Extracted shared YAML parsing helpers (`require_yaml_parser`, `yaml_list_get`, `yaml_value_get`, `yaml_list`, `yaml_value`) into `lib/yaml.sh`; sourced by both `lib/common.sh` and `modules/core.sh`.
 
 ### 13. `json_escape` defects
 
-- [ ] `lib/common.sh:327` — the `jq -s -R -r '@json'` path already strips the surrounding quotes, so the leftover `sed 's/^"//;s/"$//'` corrupts any value ending in a literal `"` (jq emits `\"`, `s/"$//` then strips the escape's quote).
-- [ ] `lib/common.sh:332-336` — the `sed` fallback escapes only the **first line**: the `:a;N;$!ba` loop joins lines *after* the escape substitutions have run, so quotes/backslashes/tabs on lines 2+ are emitted raw. Move the substitutions after the join.
+- [x] **Fixed.** Multi-line `sed` join order corrected (`:a; $!{N;ba}` before escaping) and added zero-subshell fast path (`json_escape_var` + non-control check in `lib/common.sh`); regression-tested across `jq` and `sed`-fallback paths.
 
 ### 14. Idempotency claims the code does not honour
 
-- [ ] `ARCHITECTURE.md:65` and `README.md:54` promise state-checking and safe re-runs. Violations:
-  - `modules/system.sh:106` — restarts `systemd-zram-setup@zram0` on every run with no state check, discarding swapped data.
-  - `modules/users.sh:86` / `:80` — `tee` **overwrites** all of `/etc/vconsole.conf` and `/etc/locale.conf`, destroying existing `FONT=`/`LC_*` entries. Also `keymap: us` is a `localectl`/X11 name, not a console keymap.
-  - `modules/dotfiles.sh:71` — unconditional `find … -exec chmod +x` over 22 tracked files, permanently dirtying the git tree every run. `lib/planner.sh:300-308` already models this as `NOOP`; the executor never adopted it.
-  - `modules/system.sh:137-142` — appends a **second** `[Policy]` section to `/etc/bluetooth/main.conf` when none exists.
-  - `modules/system.sh:73` — `sed` only matches the commented form, so a user who already set `ParallelDownloads = 8` keeps 8 while `log_success` claims it was applied.
+- [x] **Fixed.** Resolved across `modules/system.sh`, `modules/users.sh`, `modules/core.sh` (`set_etc_key`), and `modules/dotfiles.sh` (`chmod` only on non-executable files).
 
 ### 15. Service probing and dual-bus handling
 
-- [ ] `modules/services.sh:37-51` probes the **system** bus first, so `config/hyprland.yaml:130-132` (`pipewire`, `pipewire-pulse`, `wireplumber` — all dual-scope) are enabled system-wide while `scripts/check/audio.sh` validates **user** units. The repo contradicts itself three ways (`README.md:446`, `ARCHITECTURE.md:77`, the audio checks).
-- [ ] `systemctl --user enable` needs a live user manager and lingering; without `loginctl enable-linger` those units never start at boot, yet `services.sh:48` reports success regardless.
-- [ ] `lib/planner.sh:211-214,218-222` appends `.service` to any name that lacks a known suffix, but `service_exists` also matches `.timer`/`.socket` — so a config entry `reflector` with only `reflector.timer` installed plans a nonexistent `reflector.service`.
+- [x] **Fixed.** Added `resolve_service_unit` in `lib/common.sh` preserving `.timer`/`.socket`/`.service` suffixes across system and user scopes (`scripts/check/systemd.sh`, `lib/planner.sh`, `modules/services.sh`), added user `.timer`/`.socket` handling and linger awareness in `modules/services.sh`.
 
 ### 16. Desktop gaps in `full` mode
 
 - [ ] No display manager is ever installed or enabled (repo-wide search for `seatd|gdm|lightdm|sddm` hits only `scripts/setup_kwallet.sh:7-9`), yet `install.sh:59` tells the user to *"select Hyprland from your display manager"*.
-- [ ] `xdg-desktop-portal` / `xdg-desktop-portal-hyprland` are user units declared in **neither** `services:` list, so `scripts/check/desktop.sh:86` fails permanently on a correctly installed system. Screen-share and global shortcuts are broken.
-- [ ] `config/base.yaml:53` enables `reflector.timer` but no module ever writes `/etc/xdg/reflector/reflector.conf`, so the distro default (`country = Germany`) rewrites the mirrorlist on a system pinned to `Asia/Kolkata`.
-- [ ] `config/base.yaml:60-67` grants `wheel` **and** `docker` silently. Docker group membership is root-equivalent, and neither the group additions nor `sshd` appear in the `install.sh:121-130` confirmation text.
+- [ ] `xdg-desktop-portal` / `xdg-desktop-portal-hyprland` are user units started in `autostart.lua` rather than declared in `services:`.
+- [x] `tune_reflector()` implemented in `modules/system.sh` and wired into `install.sh` `full`/`base` flows.
+- [x] `install.sh` `confirm_install` updated to explicitly mention SSH/firewall posture, Reflector, Bluetooth, services, and `wheel`/`docker` group additions.
 
 ### 17. Planner summary arithmetic and `--config` semantics
 
-- [ ] `lib/planner.sh:75-81` — `SKIP` records increment `PLAN_TOTAL` but neither `changes` nor `already_satisfied`, so `changes + already_satisfied != total_operations` in the emitted JSON.
-- [ ] `lib/planner.sh:650-666` — `--config X` is an **overlay**, not a replacement: `config/base.yaml` is always planned too, so `plan --config /tmp/x.yaml` emits records for both. This contradicts `bin:101` (*"Custom configuration file path"*) and is what makes the dotfile test see 60 operations for a 3-entry config. A `dotfiles:` list in `base.yaml` is also never planned.
-- [ ] `lib/planner.sh:487-488` — `plan_discover_profile`'s second parameter is dead; any `-p` other than `hyprland` yields an empty profile section.
+- [x] **Fixed.** `PLAN_SKIPPED` tracked separately so `changes + already_satisfied + skipped == total_operations`; `base.yaml` `dotfiles:` planned; `plan_discover_profile` parameter cleaned up.
 
 ### 18. CLI argument handling gaps
 
-- [ ] `bin:262-276` — categories are not de-duplicated; `check base base` double-counts every result in the summary and JSON.
-- [ ] `bin:191-194` — `arch-postinstall doctor fix` appends `fix` to `CATEGORIES` instead of enabling remediation; `fix` is only honoured as the first token.
-- [ ] `bin:248-255` — `handle_list` ignores `CATEGORIES`; `list bogus` exits 0 instead of the documented 3.
-- [ ] `bin:236` — `arch-postinstall install bogus` exits 1 from `install.sh:77` rather than 3.
-- [ ] `bin:33-38` — an unchecked `*.sh` glob; a missing `scripts/check/` silently yields 0 checks and exit 0 instead of the documented 4.
-- [ ] `lib/checks.sh:161-162` — `||` binds to the whole pipeline, so the `pacman -Qm` fallback never runs (`awk` exits 0 on empty input); AUR packages report as `Installed ()`.
+- [x] **Fixed.** Categories de-duplicated, `doctor fix` accepted, `list` and `install` validate arguments with exit 3, unchecked check-script glob exits 4, and `assert_aur_package_installed` `pacman -Qm` fallback separated from `awk` pipeline.
 
 ### 19. Desktop layer — missing glassmorphism alacritty theme
 
@@ -405,7 +388,7 @@ Every P0/P1 bug above is cheap to test for. Adding these fixtures would have cau
 - [ ] **Doctor-fix failure** — point a fix at a command that fails, assert the CLI exits non-zero.
 - [ ] **`plan --no-color`** — assert it terminates and exits 0. (Note: this is **not** currently broken; see below. It is only cheap insurance.)
 - [ ] **Summary arithmetic** — assert `changes + already_satisfied + skipped == total_operations`.
-- [ ] **JSON escaping** — feed multi-line strings with quotes, backslashes and tabs through `json_escape` and `jq`-validate the result.
+- [x] **JSON escaping** — tested multi-line strings with quotes, backslashes and tabs through `json_escape` and `jq`-validated the result.
 
 ---
 
@@ -421,5 +404,4 @@ Recorded so they are not re-investigated. All three were initially plausible and
 
 ## Performance
 
-- [ ] The test suite takes **3m33s** because `tests/test_plan.sh` shells out to `plan` 15 times and each invocation re-does full system discovery. Add a `--cache`/`--fast` mode to the planner, or restructure the planner to take its state snapshot once and be called repeatedly in-process from the test. Nothing here is a hang — it is only too slow to run casually.
-- [ ] `plan` shells out per package/service (`pacman -Qi`, `systemctl is-enabled`, …). Batching into a single `pacman -Q` / `systemctl list-unit-files` call would cut runtime substantially on systems with large package sets.
+- [x] **Batched discovery & zero-subshell JSON escaping:** `lib/planner.sh` caches `pacman -Qq`, `yay -Qqm`, `flatpak list`, `systemctl list-unit-files`, and `systemctl list-units` once per `plan` run, and `lib/common.sh` provides `json_escape_var` (pure-bash fast path) used by `render_plan_json` and `render_json` to eliminate hundreds of per-field subshell forks.

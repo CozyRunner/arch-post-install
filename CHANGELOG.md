@@ -7,18 +7,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2026-12-02]
 
 ### Added
+- `lib/yaml.sh`:
+  - Extracted shared YAML parsing layer (`require_yaml_parser`, `yaml_list_get`, `yaml_value_get`, `yaml_list`, `yaml_value`) sourced by both `lib/common.sh` and `modules/core.sh` (backlog item 12).
+- `lib/common.sh`:
+  - Added `resolve_service_unit()` to preserve exact `.timer`/`.socket`/`.service` suffixes across system and user scopes, and added `json_escape_var()` zero-subshell fast path.
 - `config/hyprland.yaml`:
   - Added `wonderwall` (4K/UHD wallpaper browser and downloader) under `packages.aur`.
 - `dotfiles/hypr/scripts/wonderwall.sh`:
-  - Added WonderWall integration script supporting `open`/`launch` (focuses existing window or launches `wonderwall` detached with missing-package notification fallback), `apply-latest`/`sync` (applies newest downloaded wallpaper via `hyprctl hyprpaper` and persists to `hyprpaper.conf`), and `menu` (interactive Rofi selector).
+  - Added WonderWall integration script supporting `open`/`launch`, `apply <path>` (hyprpaper v0.8+ IPC + out-of-tree state persistence), `apply-latest`/`sync`, `ensure-conf`, and `menu`.
 - `dotfiles/hypr/config/rules.lua`, `dotfiles/hypr/config/keybinds/personal.lua`, `dotfiles/hypr/scripts/floating_menu.sh`:
   - Added centered floating window rule (`1150x720`) for WonderWall (`^(wonderwall|WonderWall|com\.ktechpit\.wonderwall)$`).
   - Added `SUPER + SHIFT + W` (`wallpaper_picker.sh`) and `SUPER + ALT + W` (`wonderwall.sh`) keybindings.
   - Added `WonderWall (Browse & Download)` entry to the Appearance hub in `floating_menu.sh`.
 
 ### Changed
-- `dotfiles/hypr/scripts/wallpaper_picker.sh`:
-  - Extended `WALLPAPER_DIRS` to scan WonderWall download directories (`~/.local/share/ktechpit/WonderWall/download`, `~/Pictures/WonderWall`, `~/.var/app/com.ktechpit.wonderwall/data/ktechpit/WonderWall/download`) with path deduplication and guarded `notify-send` helper.
+- `dotfiles/hypr/hyprpaper.conf`, `dotfiles/hypr/config/autostart.lua`, `dotfiles/hypr/scripts/wallpaper_picker.sh`, `dotfiles/hypr/scripts/toggle_theme.sh`:
+  - Migrated all `hyprpaper` usage to `v0.8+` (`wallpaper`/`reload` IPC and block syntax, removing removed `preload` calls) and moved runtime wallpaper state to `~/.cache/hypr/hyprpaper-state.conf` so tracked dotfiles stay git-clean.
+  - Updated `wallpaper_picker.sh` to use Rofi index selection (`-format i`) eliminating basename collisions, deduplicate paths across WonderWall download directories, and delegate application to `wonderwall.sh apply`.
+- `dotfiles/hypr/scripts/{about_pc,check_updates,clipboard,os_age,power_menu,toggle_theme,wallpaper_picker}.sh`:
+  - Enforced `set -euo pipefail` with proper interactive/optional command guards.
+- `lib/planner.sh`, `modules/services.sh`, `scripts/check/systemd.sh`, `lib/checks.sh`, `install.sh`:
+  - Added single-pass `systemctl` unit/active caches and exact unit-suffix resolution in `lib/planner.sh`, `--user` `.timer`/`.socket` + linger awareness in `modules/services.sh`, zero-fork `json_escape_var` serialization in `render_plan_json`/`render_json`, and expanded `install.sh` confirmation details.
+
+### Removed
+- `dotfiles/hypr/wallpaper.sh`:
+  - Removed obsolete unused `awww-daemon` script replaced by `hyprpaper` and `wonderwall.sh`.
 
 ## [2026-11-24]
 

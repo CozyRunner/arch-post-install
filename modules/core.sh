@@ -180,68 +180,9 @@ require_command() {
 }
 
 # ── YAML Parsing ──────────────────────────────────────────────────────────────
-# `yq` is a HARD dependency. The previous grep-based fallback computed nesting
-# depth with `${key//[^:]}`, which is always 0 for dot-separated keys
-# (packages.pacman, user.groups, ...). It therefore returned EMPTY for every
-# nested list while exiting 0, which on a system without yq meant zero packages
-# installed and zero groups assigned — with no error. See lib/common.sh for the
-# validator-side equivalent.
-#
-# yq is installed by setup_core() during the "full"/"base" flows, before the
-# first config read. require_yaml_parser() guards the paths that skip it.
-YAML_PARSER="yq"
-
-# /**
-#  * require_yaml_parser()
-#  * Verifies the YAML parser is available. Returns non-zero with an actionable
-#  * message if it is not, so callers fail fast instead of acting on an empty
-#  * config that looks valid.
-#  */
-require_yaml_parser() {
-    if ! command -v "${YAML_PARSER}" &>/dev/null; then
-        log_error "Required dependency '${YAML_PARSER}' not found in PATH."
-        log_error "Configuration is read from YAML; refusing to continue with a mis-parsed config."
-        log_error "Install it with: sudo pacman -S --needed ${YAML_PARSER}"
-        return 1
-    fi
-    return 0
-}
-
-# /**
-#  * yaml_list()
-#  * Extracts a list (array) from a YAML file.
-#  * @param {string} file - Path to the YAML file.
-#  * @param {string} key - The YAML key (e.g., "packages.pacman").
-#  * @returns {string} - Newline-separated list of values.
-#  */
-yaml_list() {
-    local file="$1" key="$2"
-
-    if [[ ! -f "${file}" ]]; then
-        log_error "Config file not found: ${file}"
-        return 1
-    fi
-    require_yaml_parser || return 1
-    yq -r ".${key}[]? // empty" "${file}" 2>/dev/null
-}
-
-# /**
-#  * yaml_value()
-#  * Extracts a single scalar value from a YAML file.
-#  * @param {string} file - Path to the YAML file.
-#  * @param {string} key - The YAML key.
-#  * @returns {string} - The value of the key.
-#  */
-yaml_value() {
-    local file="$1" key="$2"
-
-    if [[ ! -f "${file}" ]]; then
-        log_error "Config file not found: ${file}"
-        return 1
-    fi
-    require_yaml_parser || return 1
-    yq -r ".${key} // empty" "${file}" 2>/dev/null
-}
+# Shared with lib/common.sh via lib/yaml.sh so both engines stay in sync.
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/yaml.sh"
 
 # ── System Update ─────────────────────────────────────────────────────────────
 # /**

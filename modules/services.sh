@@ -36,6 +36,7 @@ enable_services_from_config() {
     log_step "Enabling ${#services[@]} services"
 
     local -a failed=()
+    local user_units_enabled=false
     for svc in "${services[@]}"; do
         # Probe unit existence: systemctl cat exits non-zero if unit is not found,
         # unlike list-unit-files which exits 0 even for missing units.
@@ -67,9 +68,17 @@ enable_services_from_config() {
                 log_warn "Failed to enable timer: ${svc} (continuing)"
                 failed+=("${svc}")
             fi
+        elif systemctl cat "${svc}.socket" &>/dev/null; then
+            if run_logged sudo systemctl enable --now "${svc}.socket"; then
+                log_success "Enabled socket: ${svc}"
+            else
+                log_warn "Failed to enable socket: ${svc} (continuing)"
+                failed+=("${svc}")
+            fi
         elif systemctl --user cat "${svc}" &>/dev/null; then
             if run_logged systemctl --user enable --now "${svc}"; then
                 log_success "Enabled (user): ${svc}"
+                user_units_enabled=true
             else
                 log_warn "Failed to enable (user): ${svc} (continuing)"
                 failed+=("${svc}")
@@ -77,14 +86,39 @@ enable_services_from_config() {
         elif systemctl --user cat "${svc}.service" &>/dev/null; then
             if run_logged systemctl --user enable --now "${svc}.service"; then
                 log_success "Enabled (user): ${svc}"
+                user_units_enabled=true
             else
                 log_warn "Failed to enable (user): ${svc} (continuing)"
+                failed+=("${svc}")
+            fi
+        elif systemctl --user cat "${svc}.timer" &>/dev/null; then
+            if run_logged systemctl --user enable --now "${svc}.timer"; then
+                log_success "Enabled timer (user): ${svc}"
+                user_units_enabled=true
+            else
+                log_warn "Failed to enable timer (user): ${svc} (continuing)"
+                failed+=("${svc}")
+            fi
+        elif systemctl --user cat "${svc}.socket" &>/dev/null; then
+            if run_logged systemctl --user enable --now "${svc}.socket"; then
+                log_success "Enabled socket (user): ${svc}"
+                user_units_enabled=true
+            else
+                log_warn "Failed to enable socket (user): ${svc} (continuing)"
                 failed+=("${svc}")
             fi
         else
             log_warn "Unit not found: ${svc} (skipped)"
         fi
     done
+
+    if [[ "${user_units_enabled}" == true ]] && command -v loginctl &>/dev/null; then
+        local linger_state=""
+        linger_state="$(loginctl show-user "${USER}" --property=Linger --value 2>/dev/null || true)"
+        if [[ "${linger_state}" != "yes" ]]; then
+            log_info "Note: systemd user units run inside your login session (linger=${linger_state:-no})."
+        fi
+    fi
 
     if [[ ${#failed[@]} -gt 0 ]]; then
         log_warn "${#failed[@]} unit(s) failed to enable: ${failed[*]}"

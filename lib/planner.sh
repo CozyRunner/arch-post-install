@@ -43,8 +43,14 @@ PLAN_RECORDS=()
 declare -g -A PLAN_PACMAN_CACHE=()
 declare -g -A PLAN_AUR_CACHE=()
 declare -g -A PLAN_FLATPAK_CACHE=()
+declare -g -A PLAN_SYS_UNIT_STATE=()
+declare -g -A PLAN_SYS_ACTIVE=()
+declare -g -A PLAN_USER_UNIT_STATE=()
+declare -g -A PLAN_USER_ACTIVE=()
 declare -g PLAN_AUR_PROBED=false
 declare -g PLAN_FLATPAK_PROBED=false
+declare -g PLAN_SYSTEMD_PROBED=false
+declare -g PLAN_USER_SYSTEMD_PROBED=false
 
 plan_reset() {
     PLAN_TOTAL=0
@@ -58,8 +64,14 @@ plan_reset() {
     PLAN_PACMAN_CACHE=()
     PLAN_AUR_CACHE=()
     PLAN_FLATPAK_CACHE=()
+    PLAN_SYS_UNIT_STATE=()
+    PLAN_SYS_ACTIVE=()
+    PLAN_USER_UNIT_STATE=()
+    PLAN_USER_ACTIVE=()
     PLAN_AUR_PROBED=false
     PLAN_FLATPAK_PROBED=false
+    PLAN_SYSTEMD_PROBED=false
+    PLAN_USER_SYSTEMD_PROBED=false
 }
 
 # /**
@@ -211,9 +223,43 @@ plan_discover_packages() {
 }
 
 # 2. Services (Systemd System & User units)
+_plan_probe_systemd_cache() {
+    if ! command_exists systemctl; then
+        PLAN_SYSTEMD_PROBED=true
+        PLAN_USER_SYSTEMD_PROBED=true
+        return 0
+    fi
+
+    if [[ "${PLAN_SYSTEMD_PROBED}" != true ]]; then
+        PLAN_SYSTEMD_PROBED=true
+        local unit state _rest
+        while read -r unit state _rest; do
+            [[ -n "${unit}" ]] && PLAN_SYS_UNIT_STATE["${unit}"]="${state}"
+        done < <(systemctl list-unit-files --no-legend --no-pager 2>/dev/null || true)
+
+        while read -r unit _rest; do
+            [[ -n "${unit}" ]] && PLAN_SYS_ACTIVE["${unit}"]=1
+        done < <(systemctl list-units --state=active --no-legend --no-pager --plain 2>/dev/null || true)
+    fi
+
+    if [[ "${PLAN_USER_SYSTEMD_PROBED}" != true ]]; then
+        PLAN_USER_SYSTEMD_PROBED=true
+        local unit state _rest
+        while read -r unit state _rest; do
+            [[ -n "${unit}" ]] && PLAN_USER_UNIT_STATE["${unit}"]="${state}"
+        done < <(systemctl --user list-unit-files --no-legend --no-pager 2>/dev/null || true)
+
+        while read -r unit _rest; do
+            [[ -n "${unit}" ]] && PLAN_USER_ACTIVE["${unit}"]=1
+        done < <(systemctl --user list-units --state=active --no-legend --no-pager --plain 2>/dev/null || true)
+    fi
+}
+
 plan_discover_services() {
     local config_file="$1"
     [[ ! -f "${config_file}" ]] && return 0
+
+    _plan_probe_systemd_cache
 
     local -a services=()
     while IFS= read -r svc; do
@@ -221,23 +267,50 @@ plan_discover_services() {
     done < <(yaml_list_get "${config_file}" "services")
 
     for svc in "${services[@]}"; do
-        local unit_name="${svc}"
+        local unit_name=""
         local is_user=false
         local unit_found=false
+        local cand
+        local -a candidates=()
 
-        # Probe system vs user unit
-        if service_exists "${svc}"; then
-            unit_found=true
-            unit_name="${svc}"
-            [[ ! "${unit_name}" =~ \.(service|timer|socket)$ ]] && unit_name="${unit_name}.service"
-        elif service_exists "${svc}.timer"; then
-            unit_found=true
-            unit_name="${svc}.timer"
-        elif user_service_exists "${svc}"; then
-            unit_found=true
-            is_user=true
-            unit_name="${svc}"
-            [[ ! "${unit_name}" =~ \.(service|timer|socket)$ ]] && unit_name="${unit_name}.service"
+        if [[ "${svc}" =~ \.(service|timer|socket|target|path|mount)$ ]]; then
+            candidates=("${svc}")
+        else
+            candidates=("${svc}.service" "${svc}.timer" "${svc}.socket" "${svc}")
+        fi
+
+        # Probe cached system unit files first, then user unit files, preserving exact suffix
+        for cand in "${candidates[@]}"; do
+            if [[ -n "${PLAN_SYS_UNIT_STATE["${cand}"]:-}" ]]; then
+                unit_name="${cand}"
+                unit_found=true
+                break
+            fi
+        done
+
+        if ! ${unit_found}; then
+            for cand in "${candidates[@]}"; do
+                if [[ -n "${PLAN_USER_UNIT_STATE["${cand}"]:-}" ]]; then
+                    unit_name="${cand}"
+                    is_user=true
+                    unit_found=true
+                    break
+                fi
+            done
+        fi
+
+        if ! ${unit_found}; then
+            # Fallback to direct `systemctl cat` for units hidden from list-unit-files (e.g. aliases/runtime units)
+            unit_name="$(resolve_service_unit "${svc}" "system" 2>/dev/null || true)"
+            if [[ -n "${unit_name}" ]]; then
+                unit_found=true
+            else
+                unit_name="$(resolve_service_unit "${svc}" "user" 2>/dev/null || true)"
+                if [[ -n "${unit_name}" ]]; then
+                    unit_found=true
+                    is_user=true
+                fi
+            fi
         fi
 
         if ! ${unit_found}; then
@@ -248,13 +321,32 @@ plan_discover_services() {
 
         local enabled=false
         local active=false
+        local cached_state=""
 
         if ${is_user}; then
-            user_service_enabled "${unit_name}" && enabled=true
-            user_service_active "${unit_name}" && active=true
+            cached_state="${PLAN_USER_UNIT_STATE["${unit_name}"]:-}"
+            if [[ -n "${cached_state}" ]]; then
+                [[ "${cached_state}" =~ ^(enabled|enabled-runtime|alias|indirect|static)$ ]] && enabled=true
+            else
+                user_service_enabled "${unit_name}" && enabled=true
+            fi
+            if [[ -n "${PLAN_USER_ACTIVE["${unit_name}"]:-}" ]]; then
+                active=true
+            elif [[ -z "${cached_state}" ]]; then
+                user_service_active "${unit_name}" && active=true
+            fi
         else
-            service_enabled "${unit_name}" && enabled=true
-            service_active "${unit_name}" && active=true
+            cached_state="${PLAN_SYS_UNIT_STATE["${unit_name}"]:-}"
+            if [[ -n "${cached_state}" ]]; then
+                [[ "${cached_state}" =~ ^(enabled|enabled-runtime|alias|indirect|static)$ ]] && enabled=true
+            else
+                service_enabled "${unit_name}" && enabled=true
+            fi
+            if [[ -n "${PLAN_SYS_ACTIVE["${unit_name}"]:-}" ]]; then
+                active=true
+            elif [[ -z "${cached_state}" ]]; then
+                service_active "${unit_name}" && active=true
+            fi
         fi
 
         if ${enabled} && ${active}; then
@@ -636,13 +728,13 @@ render_plan_json() {
         IFS="${CHECK_FIELD_SEP}" read -r op sub res cur des reason risk <<< "${record}"
 
         local esc_op esc_sub esc_res esc_cur esc_des esc_reason esc_risk
-        esc_op="$(json_escape "${op}")"
-        esc_sub="$(json_escape "${sub}")"
-        esc_res="$(json_escape "${res}")"
-        esc_cur="$(json_escape "${cur}")"
-        esc_des="$(json_escape "${des}")"
-        esc_reason="$(json_escape "${reason}")"
-        esc_risk="$(json_escape "${risk}")"
+        json_escape_var esc_op "${op}"
+        json_escape_var esc_sub "${sub}"
+        json_escape_var esc_res "${res}"
+        json_escape_var esc_cur "${cur}"
+        json_escape_var esc_des "${des}"
+        json_escape_var esc_reason "${reason}"
+        json_escape_var esc_risk "${risk}"
 
         printf '    {\n'
         printf '      "operation": "%s",\n' "${esc_op}"
