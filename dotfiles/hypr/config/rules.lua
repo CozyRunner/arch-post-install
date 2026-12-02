@@ -58,6 +58,15 @@ hl.window_rule({
 	center = true,
 })
 
+-- WonderWall 4K wallpaper browser & downloader
+hl.window_rule({
+	name = "wonderwall-rules",
+	match = { class = "^(wonderwall|WonderWall|com\\.ktechpit\\.wonderwall)$" },
+	float = true,
+	size = { 1150, 720 },
+	center = true,
+})
+
 
 -- Floating media
 hl.window_rule({

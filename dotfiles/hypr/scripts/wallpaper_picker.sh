@@ -5,21 +5,37 @@
 WALLPAPER_DIRS=(
   "$HOME/Pictures/wallpapers"
   "$HOME/Pictures/Wallpapers"
+  "$HOME/Pictures/WonderWall"
+  "$HOME/.local/share/ktechpit/WonderWall/download"
+  "$HOME/.var/app/com.ktechpit.wonderwall/data/ktechpit/WonderWall/download"
   "$HOME/.config/hypr/assets"
 )
 
-# Collect all wallpaper files
+notify() {
+  local title="$1"
+  local body="$2"
+  local icon="${3:-preferences-desktop-wallpaper-symbolic}"
+  if command -v notify-send &>/dev/null; then
+    notify-send "$title" "$body" -i "$icon" 2>/dev/null || true
+  fi
+}
+
+# Collect all wallpaper files (deduplicated)
 wallpapers=()
+declare -A seen_files=()
 for dir in "${WALLPAPER_DIRS[@]}"; do
   if [ -d "$dir" ]; then
     while IFS= read -r -d '' file; do
-      wallpapers+=("$file")
+      if [[ -z "${seen_files[$file]:-}" ]]; then
+        seen_files["$file"]=1
+        wallpapers+=("$file")
+      fi
     done < <(find "$dir" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -print0 | sort -z)
   fi
 done
 
 if [ ${#wallpapers[@]} -eq 0 ]; then
-  notify-send "Wallpaper Changer" "No wallpapers found in:\n~/Pictures/wallpapers\n~/Pictures/Wallpapers\n~/.config/hypr/assets" -i dialog-warning-symbolic
+  notify "Wallpaper Changer" "No wallpapers found in:\n~/Pictures/wallpapers\n~/Pictures/Wallpapers\n~/.local/share/ktechpit/WonderWall/download\n~/.config/hypr/assets" "dialog-warning-symbolic"
   exit 1
 fi
 
@@ -70,4 +86,4 @@ wallpaper {
 
 EOF
 
-notify-send "Wallpaper Changed" "$(basename "$selected_path")" -i preferences-desktop-wallpaper-symbolic
+notify "Wallpaper Changed" "$(basename "$selected_path")"

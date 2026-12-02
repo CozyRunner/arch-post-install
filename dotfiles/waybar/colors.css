@@ -1,6 +1,6 @@
-/* Waybar Colors — Tokyo Night (Dark) */
+/* Waybar Dark Colors */
 @define-color bg-bar rgba(26, 27, 38, 0.85);
-@define-color bg-module rgba(36, 40, 59, 0.9);
+@define-color bg-module rgba(42, 44, 62, 0.9);
 @define-color accent-blue #7aa2f7;
 @define-color accent-purple #bb9af7;
 @define-color accent-green #9ece6a;
@@ -8,17 +8,18 @@
 @define-color accent-orange #ff9e64;
 @define-color foreground #c0caf5;
 
-@define-color base #1a1b26;
-@define-color mantle #1f2335;
-@define-color crust #15161e;
-@define-color surface0 #24283b;
-@define-color surface1 #414868;
-@define-color overlay0 #292e42;
-@define-color text #c0caf5;
-@define-color subtext0 #a9b1d6;
-@define-color blue #7aa2f7;
-@define-color mauve #bb9af7;
-@define-color red #f7768e;
-@define-color green #9ece6a;
-@define-color yellow #e0af68;
-@define-color peach #ff9e64;
+/* theme-changer colors */
+@define-color base #1a1c20;
+@define-color mantle #353945;
+@define-color crust #1e2024;
+@define-color surface0 #141421;
+@define-color surface1 #353945;
+@define-color overlay0 #1e2024;
+@define-color text #d3dae3;
+@define-color subtext0 #666a73;
+@define-color blue #f2b311;
+@define-color mauve #5c626c;
+@define-color red #6d45ff;
+@define-color green #00c1e4;
+@define-color yellow #fdbc4b;
+@define-color peach #ff6a00;

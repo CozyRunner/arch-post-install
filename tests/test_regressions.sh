@@ -817,6 +817,54 @@ EOF
     fi
 }
 
+# ── WonderWall AUR wallpaper manager integration ─────────────────────────────
+{
+    # 1. wonderwall declared under packages.aur in config/hyprland.yaml
+    if yq -r '.packages.aur[]' "${ROOT_DIR}/config/hyprland.yaml" 2>/dev/null | grep -qx "wonderwall"; then
+        ok
+    else
+        fail "wonderwall declared under packages.aur in config/hyprland.yaml"
+    fi
+
+    # 2. wonderwall.sh exists and is executable
+    if [[ -x "${ROOT_DIR}/dotfiles/hypr/scripts/wonderwall.sh" ]]; then
+        ok
+    else
+        fail "wonderwall.sh exists and is executable"
+    fi
+
+    # 3. wonderwall.sh --help outputs required commands cleanly
+    ww_help="$("${ROOT_DIR}/dotfiles/hypr/scripts/wonderwall.sh" --help 2>&1 || true)"
+    for cmd in open apply-latest menu; do
+        if grep -q "${cmd}" <<< "${ww_help}"; then
+            ok
+        else
+            fail "wonderwall.sh help documents command '${cmd}'"
+        fi
+    done
+
+    # 4. wallpaper_picker.sh scans WonderWall download directories
+    if grep -q "ktechpit/WonderWall" "${ROOT_DIR}/dotfiles/hypr/scripts/wallpaper_picker.sh"; then
+        ok
+    else
+        fail "wallpaper_picker.sh includes WonderWall download directory"
+    fi
+
+    # 5. Hyprland rules, keybinds, and floating_menu integrate WonderWall
+    if grep -q "wonderwall" "${ROOT_DIR}/dotfiles/hypr/config/rules.lua"; then
+        ok
+    else
+        fail "rules.lua defines floating window rule for WonderWall"
+    fi
+
+    if grep -q "wonderwall.sh" "${ROOT_DIR}/dotfiles/hypr/config/keybinds/personal.lua" && \
+       grep -q "wonderwall.sh" "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh"; then
+        ok
+    else
+        fail "personal.lua and floating_menu.sh integrate wonderwall.sh"
+    fi
+}
+
 
 
 # ── Summary ──────────────────────────────────────────────────────────────────

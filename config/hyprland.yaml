@@ -123,6 +123,7 @@ packages:
     - calcure
     - clipse
     - spm-arch            # Simple Package Manager TUI (interactive fzf package browser & manager)
+    - wonderwall          # 4K/UHD wallpaper browser and downloader
 
   flatpak: []
 

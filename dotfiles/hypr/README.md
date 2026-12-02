@@ -116,6 +116,7 @@ hypr/
 │   ├── toggle_theme.sh        # 🌗 Light/Dark theme toggle
 │   ├── theme_picker.sh        # 󰸉 Desktop theme scheme picker
 │   ├── wallpaper_picker.sh    # 🖼️ Wallpaper picker with image previews
+│   ├── wonderwall.sh          # 󰖟 WonderWall browser launcher & hyprpaper sync
 │   ├── update_arch.sh         # 📦 System update (pacman -Syu)
 │   ├── os_age.sh              # 󰸗 System installation age calculator
 │   └── about_pc.sh            # 💻 System information display
@@ -453,15 +454,17 @@ general {
 
 ### Wallpapers
 
-Drop images into any of these directories:
+Drop images into any of these directories (or browse & download 4K wallpapers using **WonderWall** via `Super + Alt + W` or `Super + D` → **WonderWall**):
 
 ```
 ~/Pictures/wallpapers/
 ~/Pictures/Wallpapers/
+~/Pictures/WonderWall/
+~/.local/share/ktechpit/WonderWall/download/
 ~/.config/hypr/assets/
 ```
 
-Then open the picker with `Super + D` → **Change Wallpaper**.
+Then open the picker with `Super + Shift + W` (or `Super + D` → **Change Wallpaper**), or run `~/.config/hypr/scripts/wonderwall.sh apply-latest` to immediately apply your newest WonderWall download with `hyprpaper`.
 
 ### Default Programs
 

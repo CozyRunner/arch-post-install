@@ -81,6 +81,7 @@ menu_appearance() {
 $theme_label
 󰸉  Select Theme Scheme
 󰋩  Change Wallpaper
+󰖟  WonderWall (Browse & Download)
 󰏘  GTK Settings (nwg-look)
   Preview Theme Colors
 🔄  Sync Theme (All Components)"
@@ -101,6 +102,9 @@ $theme_label
             ;;
         *"Change Wallpaper"*)
             bash "$SCRIPTS_DIR/wallpaper_picker.sh"
+            ;;
+        *"WonderWall"*)
+            bash "$SCRIPTS_DIR/wonderwall.sh"
             ;;
         *"GTK Settings"*)
             if command -v nwg-look &>/dev/null; then

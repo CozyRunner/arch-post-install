@@ -4,6 +4,22 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-02]
+
+### Added
+- `config/hyprland.yaml`:
+  - Added `wonderwall` (4K/UHD wallpaper browser and downloader) under `packages.aur`.
+- `dotfiles/hypr/scripts/wonderwall.sh`:
+  - Added WonderWall integration script supporting `open`/`launch` (focuses existing window or launches `wonderwall` detached with missing-package notification fallback), `apply-latest`/`sync` (applies newest downloaded wallpaper via `hyprctl hyprpaper` and persists to `hyprpaper.conf`), and `menu` (interactive Rofi selector).
+- `dotfiles/hypr/config/rules.lua`, `dotfiles/hypr/config/keybinds/personal.lua`, `dotfiles/hypr/scripts/floating_menu.sh`:
+  - Added centered floating window rule (`1150x720`) for WonderWall (`^(wonderwall|WonderWall|com\.ktechpit\.wonderwall)$`).
+  - Added `SUPER + SHIFT + W` (`wallpaper_picker.sh`) and `SUPER + ALT + W` (`wonderwall.sh`) keybindings.
+  - Added `WonderWall (Browse & Download)` entry to the Appearance hub in `floating_menu.sh`.
+
+### Changed
+- `dotfiles/hypr/scripts/wallpaper_picker.sh`:
+  - Extended `WALLPAPER_DIRS` to scan WonderWall download directories (`~/.local/share/ktechpit/WonderWall/download`, `~/Pictures/WonderWall`, `~/.var/app/com.ktechpit.wonderwall/data/ktechpit/WonderWall/download`) with path deduplication and guarded `notify-send` helper.
+
 ## [2026-11-24]
 
 ### Changed
