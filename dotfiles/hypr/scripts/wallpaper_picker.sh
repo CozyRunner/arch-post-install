@@ -58,11 +58,16 @@ build_entries() {
     done
 }
 
+local_color_args=()
+ROFI_CACHE_COLORS="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+[[ -s "$ROFI_CACHE_COLORS" ]] && local_color_args=(-theme-str "$(cat "$ROFI_CACHE_COLORS")")
+
 # Show picker in rofi and return 0-based index (-format i) to avoid basename collisions
 selected_idx=""
 selected_idx=$(build_entries | rofi -dmenu -i -format i \
     -p "󰋩  Wallpaper" \
-    -theme "$ROFI_THEME") || true
+    -theme "$ROFI_THEME" \
+    "${local_color_args[@]}") || true
 
 [[ -z "$selected_idx" ]] && exit 0
 if [[ ! "$selected_idx" =~ ^[0-9]+$ ]] || (( selected_idx >= ${#wallpapers[@]} )); then

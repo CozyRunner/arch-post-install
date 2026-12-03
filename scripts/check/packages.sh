@@ -110,6 +110,50 @@ check_packages() {
             fi
         fi
     fi
+
+    # 6. Flatpak packages from base and active profile
+    local -a flatpak_pkgs=()
+    local yaml_src
+    for yaml_src in "${CONFIG_DIR}/base.yaml" "${profile_yaml}"; do
+        [[ -f "${yaml_src}" ]] || continue
+        while IFS= read -r pkg; do
+            [[ -n "${pkg}" && ! "${pkg}" =~ ^# ]] && flatpak_pkgs+=("${pkg}")
+        done < <(yaml_list_get "${yaml_src}" "packages.flatpak")
+    done
+
+    if [[ ${#flatpak_pkgs[@]} -gt 0 ]]; then
+        if ! command_exists flatpak; then
+            warn "packages" "flatpak_installed" "Flatpak runtime missing (${#flatpak_pkgs[@]} Flatpak app(s) declared)" \
+                 "Install flatpak package" \
+                 "sudo pacman -S --needed flatpak" \
+                 "installed" "missing"
+        else
+            if flatpak remotes --columns=name 2>/dev/null | grep -qx "flathub"; then
+                pass "packages" "flatpak_flathub" "Flathub remote is configured"
+            else
+                warn "packages" "flatpak_flathub" "Flathub remote is not configured" \
+                     "Add Flathub repository" \
+                     "flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo" \
+                     "flathub configured" "missing"
+            fi
+
+            local missing_fp=()
+            for pkg in "${flatpak_pkgs[@]}"; do
+                if ! flatpak info "${pkg}" &>/dev/null; then
+                    missing_fp+=("${pkg}")
+                fi
+            done
+
+            if [[ ${#missing_fp[@]} -eq 0 ]]; then
+                pass "packages" "flatpak_packages" "All ${#flatpak_pkgs[@]} Flatpak app(s) installed"
+            else
+                warn "packages" "flatpak_packages" "${#missing_fp[@]} Flatpak app(s) missing: ${missing_fp[*]}" \
+                     "Install declared Flatpak apps" \
+                     "flatpak install -y flathub ${missing_fp[*]}" \
+                     "all Flatpak apps installed" "${missing_fp[*]}"
+            fi
+        fi
+    fi
 }
 
 health_packages() {

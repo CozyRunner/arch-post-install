@@ -948,6 +948,134 @@ EOF
     assert_eq "reflector.timer" "${res_ok}" "resolve_service_unit preserves .timer instead of .service"
 }
 
+# ── Flatpak, Drift, Backup Pruning, Desktop & Out-of-Tree Theme Cache ────────
+{
+    # 1. flatpak is allowlisted in fix_cmd_is_safe
+    if bash -c "source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1; fix_cmd_is_safe 'flatpak install -y flathub org.mozilla.firefox'" 2>/dev/null; then
+        ok
+    else
+        fail "flatpak is allowlisted in fix_cmd_is_safe"
+    fi
+
+    # 2. modules/flatpak.sh defines configure_flatpak_overrides and avoids unsafe pacman | tee
+    if grep -q "configure_flatpak_overrides" "${ROOT_DIR}/modules/flatpak.sh" && \
+       ! grep -qE 'pacman -S .* \| tee' "${ROOT_DIR}/modules/flatpak.sh"; then
+        ok
+    else
+        fail "modules/flatpak.sh provides overrides and uses run_logged"
+    fi
+
+    # 3. check_packages validates declared Flatpak apps
+    fp_check_json="$(
+        CFG_DIR="${TMP_DIR}/fp_cfg"
+        MOCK_BIN="${TMP_DIR}/fp_bin"
+        mkdir -p "${CFG_DIR}" "${MOCK_BIN}"
+        printf 'packages:\n  pacman: []\n  aur: []\n  flatpak:\n    - com.example.MissingApp\n' > "${CFG_DIR}/base.yaml"
+        printf 'packages:\n  pacman: []\n  aur: []\n  flatpak: []\nservices: []\ndotfiles: []\n' > "${CFG_DIR}/hyprland.yaml"
+        cat > "${MOCK_BIN}/flatpak" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+    remotes) echo "flathub" ;;
+    info) exit 1 ;;
+    *) exit 0 ;;
+esac
+EOF
+        chmod +x "${MOCK_BIN}/flatpak"
+        PATH="${MOCK_BIN}:${PATH}" CONFIG_DIR="${CFG_DIR}" bash -c '
+            source "'"${ROOT_DIR}"'/lib/common.sh" >/dev/null 2>&1
+            source "'"${ROOT_DIR}"'/lib/output.sh" >/dev/null 2>&1
+            source "'"${ROOT_DIR}"'/lib/checks.sh" >/dev/null 2>&1
+            source "'"${ROOT_DIR}"'/scripts/check/packages.sh" >/dev/null 2>&1
+            JSON_OUTPUT=true
+            reset_checks
+            check_packages
+            render_json
+        ' 2>/dev/null
+    )"
+    fp_fix="$(printf '%s' "${fp_check_json}" | jq -r '.checks[] | select(.name=="flatpak_packages") | .suggested_fix // ""' 2>/dev/null || true)"
+    if [[ "${fp_fix}" == *"flatpak install -y flathub com.example.MissingApp"* ]]; then
+        ok
+    else
+        fail "check_packages emits flatpak remediation for missing flatpak app" "got: ${fp_fix}"
+    fi
+
+    # 4. install.sh documents -y/--yes and -p/--profile
+    inst_help="$("${ROOT_DIR}/install.sh" --help 2>&1 || true)"
+    if grep -q -- "--yes" <<< "${inst_help}" && grep -q -- "--profile" <<< "${inst_help}"; then
+        ok
+    else
+        fail "install.sh --help documents --yes and --profile"
+    fi
+
+    # 5. arch-postinstall drift --json emits valid JSON schema using mocked pacman
+    drift_json="$(
+        DRIFT_BIN="${TMP_DIR}/drift_bin"
+        DRIFT_CFG="${TMP_DIR}/drift_cfg"
+        mkdir -p "${DRIFT_BIN}" "${DRIFT_CFG}"
+        printf 'packages:\n  pacman:\n    - bash\n  aur: []\n' > "${DRIFT_CFG}/base.yaml"
+        printf 'packages:\n  pacman: []\n  aur: []\n' > "${DRIFT_CFG}/hyprland.yaml"
+        cat > "${DRIFT_BIN}/pacman" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+    -Qqm) printf "my-aur-pkg\n" ;;
+    -Qqe) printf "bash\nextra-native-pkg\nmy-aur-pkg\n" ;;
+    *) exit 0 ;;
+esac
+EOF
+        chmod +x "${DRIFT_BIN}/pacman"
+        PATH="${DRIFT_BIN}:${PATH}" CONFIG_DIR="${DRIFT_CFG}" "${ROOT_DIR}/bin/arch-postinstall" drift --json 2>/dev/null
+    )"
+    if jq -e '.untracked_pacman == ["extra-native-pkg"] and .untracked_aur == ["my-aur-pkg"]' <<< "${drift_json}" >/dev/null 2>&1; then
+        ok
+    else
+        fail "arch-postinstall drift --json separates untracked pacman & AUR packages" "got: ${drift_json}"
+    fi
+
+    # 6. prune_dotfile_backups retains only MAX_DOTFILE_BACKUPS newest directories
+    prune_ok="$(
+        PH="${TMP_DIR}/prune_home"
+        mkdir -p "${PH}"/.config-backup-2026010{1,2,3,4,5}-000000
+        touch -d "2026-01-01" "${PH}/.config-backup-20260101-000000"
+        touch -d "2026-01-02" "${PH}/.config-backup-20260102-000000"
+        touch -d "2026-01-03" "${PH}/.config-backup-20260103-000000"
+        touch -d "2026-01-04" "${PH}/.config-backup-20260104-000000"
+        touch -d "2026-01-05" "${PH}/.config-backup-20260105-000000"
+        HOME="${PH}" MAX_DOTFILE_BACKUPS=3 bash -c "
+            source '${ROOT_DIR}/modules/core.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/modules/dotfiles.sh' >/dev/null 2>&1
+            prune_dotfile_backups >/dev/null 2>&1
+            ls -1d \"\${HOME}\"/.config-backup-* | wc -l
+        "
+    )"
+    assert_eq "3" "${prune_ok}" "prune_dotfile_backups retains newest 3 backups"
+
+    # 7. sync_theme.sh writes active theme files out-of-tree under THEME_CACHE_DIR
+    tc_dir="${TMP_DIR}/theme_cache_test"
+    XDG_CACHE_HOME="${TMP_DIR}/xdg_cache" THEME_CACHE_DIR="${tc_dir}" \
+        bash "${ROOT_DIR}/dotfiles/hypr/scripts/sync_theme.sh" --all >/dev/null 2>&1 || true
+    if [[ -s "${tc_dir}/theme.lua" && -s "${tc_dir}/waybar-style.css" && -s "${tc_dir}/swaync-style.css" && -s "${tc_dir}/rofi-colors.rasi" ]]; then
+        ok
+    else
+        fail "sync_theme.sh populates out-of-tree cache artifacts"
+    fi
+
+    # 7b. No static .rasi or alacritty.toml hardcodes optional ~/.cache/arch-theme imports
+    if ! grep -rn "\.cache/arch-theme" "${ROOT_DIR}/dotfiles/rofi/" "${ROOT_DIR}/dotfiles/alacritty/alacritty.toml" 2>/dev/null; then
+        ok
+    else
+        fail "rofi/alacritty static configs avoid hardcoded missing-cache imports"
+    fi
+
+    # 8. power_profile.sh status emits valid JSON and hypridle.conf pauses media on sleep
+    pp_json="$("${ROOT_DIR}/dotfiles/hypr/scripts/power_profile.sh" status 2>/dev/null || true)"
+    if jq -e '.text and .alt and .tooltip and .class' <<< "${pp_json}" >/dev/null 2>&1 && \
+       grep -q "playerctl" "${ROOT_DIR}/dotfiles/hypr/hypridle.conf"; then
+        ok
+    else
+        fail "power_profile.sh JSON output and hypridle media pause configured"
+    fi
+}
+
 
 
 # ── Summary ──────────────────────────────────────────────────────────────────

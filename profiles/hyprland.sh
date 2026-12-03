@@ -43,9 +43,42 @@ setup_hyprland() {
     xdg-user-dirs-update 2>/dev/null
     log_success "XDG user directories created"
 
+    # Setup display manager if declared (none | sddm | greetd)
+    local dm="${DISPLAY_MANAGER:-$(yaml_value "${config}" "display_manager" 2>/dev/null || echo "none")}"
+    case "${dm}" in
+        sddm)
+            log_step "Configuring SDDM display manager"
+            if run_logged sudo pacman -S --needed --noconfirm sddm; then
+                run_logged sudo systemctl enable sddm.service || log_warn "Could not enable sddm.service"
+                log_success "SDDM display manager configured"
+            else
+                log_warn "Failed to install sddm (continuing)"
+            fi
+            ;;
+        greetd)
+            log_step "Configuring greetd display manager"
+            if run_logged sudo pacman -S --needed --noconfirm greetd greetd-tuigreet; then
+                run_logged sudo systemctl enable greetd.service || log_warn "Could not enable greetd.service"
+                log_success "greetd display manager configured"
+            else
+                log_warn "Failed to install greetd (continuing)"
+            fi
+            ;;
+        none|"")
+            log_debug "Display manager skipped (display_manager: none)"
+            ;;
+        *)
+            log_warn "Unknown display_manager '${dm}' in ${config} (expected: none, sddm, greetd)"
+            ;;
+    esac
+
     # Setup KWallet
     setup_kwallet
 
     log_success "Hyprland setup complete"
-    log_info "Log out and select Hyprland from your display manager to start."
+    if [[ "${dm}" == "sddm" || "${dm}" == "greetd" ]]; then
+        log_info "Reboot or select Hyprland from your display manager (${dm}) to start."
+    else
+        log_info "Launch Hyprland from TTY (e.g. 'Hyprland') or enable a display manager (sddm/greetd)."
+    fi
 }

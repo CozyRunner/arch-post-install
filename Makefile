@@ -1,4 +1,4 @@
-.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean check health doctor fix status plan test restore prereq zram btrfs firewall
+.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean clean-backups check health doctor fix status plan drift test restore prereq zram btrfs firewall
 
 help: ## Show this help
 	@echo ""
@@ -61,6 +61,10 @@ plan: ## Generate dry-run execution plan without modifying system state
 	@chmod +x bin/arch-postinstall
 	@./bin/arch-postinstall plan $(if $(V),-v,) $(if $(JSON),--json,) $(if $(PROFILE),--profile $(PROFILE),) $(if $(CONFIG),--config $(CONFIG),)
 
+drift: ## Detect explicitly installed packages missing from YAML configs
+	@chmod +x bin/arch-postinstall
+	@./bin/arch-postinstall drift $(if $(JSON),--json,) $(if $(PROFILE),--profile $(PROFILE),) $(if $(CONFIG),--config $(CONFIG),)
+
 test: ## Execute complete test suite
 	@chmod +x tests/test_runner.sh tests/*.sh
 	@bash tests/test_runner.sh
@@ -68,7 +72,7 @@ test: ## Execute complete test suite
 prereq: ## Check for missing prerequisites
 	@echo "Checking required commands..."
 	@missing=0; \
-	for cmd in sudo pacman git curl yq; do \
+	for cmd in sudo pacman git curl yq jq; do \
 		if command -v $$cmd &>/dev/null; then \
 			echo "  [OK] $$cmd"; \
 		else \
@@ -76,11 +80,18 @@ prereq: ## Check for missing prerequisites
 			missing=1; \
 		fi \
 	done; \
+	for cmd in shellcheck luac; do \
+		if command -v $$cmd &>/dev/null; then \
+			echo "  [OK] $$cmd (lint)"; \
+		else \
+			echo "  [OPTIONAL] $$cmd (lint — install for static checks)"; \
+		fi \
+	done; \
 	echo "Done."; \
 	if [ $$missing -ne 0 ]; then \
 		echo ""; \
 		echo "Install the missing packages before running the engine:"; \
-		echo "  sudo pacman -S --needed git yq"; \
+		echo "  sudo pacman -S --needed git yq jq"; \
 		echo "(yq is a hard dependency — configuration is read only through it)"; \
 		exit 1; \
 	fi
@@ -105,11 +116,25 @@ fish: ## Setup Fish + Fisher
 	@chmod +x scripts/setup_fish.sh
 	@bash scripts/setup_fish.sh
 
-lint: ## Lint all shell scripts with shellcheck
+lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, and Rofi checks
 	@echo "Running shellcheck..."
-	@shellcheck bin/arch-postinstall lib/*.sh scripts/check/*.sh tests/*.sh install.sh modules/*.sh scripts/*.sh 2>/dev/null || echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"
+	@shellcheck -S warning bin/arch-postinstall lib/*.sh scripts/check/*.sh tests/*.sh install.sh modules/*.sh scripts/*.sh 2>/dev/null || echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"
+	@echo "Checking bash syntax..."
+	@for f in bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh tests/*.sh; do bash -n "$$f" || exit 1; done
 	@echo "Checking check-script remediation slots..."
 	@bash tests/lint_check_slots.sh
+	@echo "Validating YAML configs..."
+	@for f in config/*.yaml; do yq '.' "$$f" >/dev/null || exit 1; done
+	@echo "Validating strict JSON configs..."
+	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json; do jq empty "$$f" >/dev/null || exit 1; done
+	@if command -v luac &>/dev/null; then \
+		echo "Validating Lua configs..."; \
+		for f in dotfiles/hypr/*.lua dotfiles/hypr/config/*.lua dotfiles/hypr/config/keybinds/*.lua dotfiles/hypr/themes/presets/*.lua; do luac -p "$$f" || exit 1; done; \
+	fi
+	@if command -v rofi &>/dev/null; then \
+		echo "Validating Rofi themes..."; \
+		for f in dotfiles/rofi/*.rasi; do err=$$(rofi -theme "$$f" -dump-theme 2>&1 >/dev/null || true); [ -z "$$err" ] || { echo "$$err"; exit 1; }; done; \
+	fi
 	@echo "Done."
 
 flatpak: ## Install Flatpak and Flathub apps
@@ -143,6 +168,9 @@ restore: ## Restore configs from latest backup
 		*) \
 			echo "  Aborted.";; \
 	esac
+
+clean-backups: ## Prune ~/.config-backup-* directories, keeping newest 3
+	@bash -c 'source modules/core.sh && source modules/dotfiles.sh && prune_dotfile_backups'
 
 clean: ## Remove logs
 	@rm -rf logs/*

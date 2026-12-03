@@ -22,5 +22,12 @@ require("config.rules")
 -- Keybindings
 require("config.keybinds")
 
--- Active Theme
-require("theme")
+-- Active Theme (prefer runtime cache override so dotfiles stay git-clean)
+local theme_cache = (os.getenv("XDG_CACHE_HOME") or (os.getenv("HOME") .. "/.cache")) .. "/arch-theme/theme.lua"
+local theme_fh = io.open(theme_cache, "r")
+if theme_fh then
+    theme_fh:close()
+    dofile(theme_cache)
+else
+    require("theme")
+end

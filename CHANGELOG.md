@@ -4,6 +4,33 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-03]
+
+### Added
+- `lib/drift.sh`, `bin/arch-postinstall`, `Makefile`:
+  - Added `arch-postinstall drift` (`--json`, `--export`) and `make drift` to detect explicitly installed native/AUR packages not declared in `config/*.yaml`.
+- `dotfiles/hypr/scripts/power_profile.sh`:
+  - Added `powerprofilesctl` switcher (`menu`, `cycle`, `set`, `status`) wired into Control Center (`floating_menu.sh`).
+- `config/hyprland.yaml`, `profiles/hyprland.sh`, `lib/planner.sh`, `scripts/check/desktop.sh`:
+  - Added configurable `display_manager` support (`none` | `sddm` | `greetd`) across installer, planner, and validation checks.
+  - Added `nwg-displays` multi-monitor GUI package, floating window rule (`rules.lua`), and Control Center entry.
+- `modules/dotfiles.sh`, `Makefile`:
+  - Added `prune_dotfile_backups()` (`MAX_DOTFILE_BACKUPS`, default 3) and `make clean-backups` target.
+
+### Changed
+- `modules/flatpak.sh`, `scripts/check/packages.sh`, `lib/checks.sh`:
+  - Hardened Flatpak installation (`run_logged`, configurable `FLATPAK_SCOPE`), added global Wayland/GTK theme overrides (`configure_flatpak_overrides`), added `packages.flatpak` + Flathub validation in `check_packages`, and allowlisted `flatpak` in `FIX_CMD_ALLOWED_CMDS`.
+- `install.sh`, `bin/arch-postinstall`:
+  - Added non-interactive `-y`/`--yes` and `-p`/`--profile NAME` options with CLI forwarding.
+- `dotfiles/hypr/scripts/sync_theme.sh`, `toggle_theme.sh`, `dotfiles/hypr/hyprland.lua`, `hyprlock.conf`, `autostart.lua`, `kitty/kitty.conf`, `dotfiles/hypr/scripts/*.sh`:
+  - Moved runtime theme outputs into out-of-tree `~/.cache/arch-theme/` so theme toggling and synchronization no longer dirty tracked `dotfiles/` files, while keeping `dotfiles/rofi/*.rasi` and `alacritty.toml` free of optional cache `@import` paths (`-theme-str` override used safely when cached colors exist).
+- `dotfiles/hypr/hypridle.conf`:
+  - Added `playerctl -a pause` to `before_sleep_cmd` prior to locking/suspend.
+- `scripts/check/desktop.sh`:
+  - Updated notification check to accept either `swaync` or `dunst`, and added `xdg-desktop-portal-gtk` validation.
+- `Makefile`:
+  - Expanded `make lint` to validate shell syntax (`bash -n`), slot contracts, YAML (`yq`), strict JSON (`jq`), Lua (`luac -p`), and Rofi themes (`rofi -dump-theme`).
+
 ## [2026-12-02]
 
 ### Added

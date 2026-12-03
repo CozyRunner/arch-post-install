@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # ╔══════════════════════════════════════════════════════════════╗
-# ║               Global Theme Sync                             ║
-# ║   Re-synchronize all UI components to the active theme      ║
+# ║               Global Theme Sync (Out-of-Tree)               ║
+# ║   Re-synchronize all UI components to ~/.cache/arch-theme/  ║
 # ╚══════════════════════════════════════════════════════════════╝
 #
 # Usage:
-#   sync_theme.sh              # sync everything to cached state
+#   sync_theme.sh              # sync all components into ~/.cache/arch-theme
+#   sync_theme.sh --init       # seed missing cache files on startup (fast no-op if present)
 #   sync_theme.sh --status     # print current theme state
 #   sync_theme.sh --validate   # check all color files exist
 #   sync_theme.sh --component swaync   # sync only one component
 #
-# This script does NOT toggle. It reads ~/.cache/theme_mode and
-# ~/.cache/theme_scheme, then ensures every component's colors.css
-# (or equivalent) points to the correct scheme+mode file.
+# Writes generated theme files inside ~/.cache/arch-theme/ rather than overwriting
+# tracked files under dotfiles/, keeping the git working tree clean.
 #
 # Components synced:
 #   swaync, waybar, rofi, kitty, alacritty, hyprland, hyprlock
@@ -20,24 +20,39 @@
 set -euo pipefail
 
 # ── Config paths ──────────────────────────────────────────────
-SWAYNC_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/swaync"
-WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
-ROFI_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/rofi"
-KITTY_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
-ALACRITTY_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/alacritty"
-HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DOTFILES="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd || true)"
+
+_resolve_dir() {
+    local primary="$1" fallback="$2"
+    if [[ -d "$primary" ]]; then
+        echo "$primary"
+    elif [[ -n "$REPO_DOTFILES" && -d "$REPO_DOTFILES/$fallback" ]]; then
+        echo "$REPO_DOTFILES/$fallback"
+    else
+        echo "$primary"
+    fi
+}
+
+SWAYNC_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/swaync" "swaync")"
+WAYBAR_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/waybar" "waybar")"
+ROFI_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/rofi" "rofi")"
+KITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/kitty" "kitty")"
+ALACRITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/alacritty" "alacritty")"
+HYPR_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/hypr" "hypr")"
 THEME_PRESETS="$HYPR_DIR/themes/presets"
 
-# ── State ─────────────────────────────────────────────────────
-MODE=$(cat "$HOME/.cache/theme_mode" 2>/dev/null || echo "dark")
-SCHEME=$(cat "$HOME/.cache/theme_scheme" 2>/dev/null || echo "glassmorphism")
+THEME_CACHE_DIR="${THEME_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme}"
 
-# ── Helpers ───────────────────────────────────────────────────
+# ── State ─────────────────────────────────────────────────────
+MODE=$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_mode" 2>/dev/null || echo "dark")
+SCHEME=$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_scheme" 2>/dev/null || echo "glassmorphism")
+
+ensure_cache_dir() {
+    mkdir -p "$THEME_CACHE_DIR" 2>/dev/null || true
+}
 
 # Try scheme-specific file first, then generic mode fallback
-# Usage: resolve_file <dir> <prefix> <ext>
-#   e.g. resolve_file "$SWAYNC_DIR" "colors" "css"
-#   tries: colors-glassmorphism-dark.css → colors-dark.css
 resolve_file() {
     local dir="$1" prefix="$2" ext="$3"
     if [[ -f "$dir/${prefix}-${SCHEME}-${MODE}.${ext}" ]]; then
@@ -49,28 +64,21 @@ resolve_file() {
     fi
 }
 
-# Symlink a color file into place
-# Usage: sync_symlink <dir> <source_basename> <target_basename>
-sync_symlink() {
-    local dir="$1" src="$2" target="$3"
-    if [[ -n "$src" && -f "$dir/$src" ]]; then
-        (cd "$dir" && ln -sf "$src" "$target")
-        echo "  ✓ $target → $src"
-    else
-        echo "  ✗ $target — no matching file found"
+# Build a standalone GTK stylesheet in THEME_CACHE_DIR with chosen colors prepended
+build_gtk_cache_style() {
+    local src_dir="$1" color_file="$2" out_name="$3"
+    ensure_cache_dir
+    local out_path="$THEME_CACHE_DIR/$out_name"
+    local style_file="$src_dir/style.css"
+    if [[ -n "$color_file" && -f "$src_dir/$color_file" && -f "$style_file" ]]; then
+        {
+            cat "$src_dir/$color_file"
+            echo ""
+            grep -vE '^@import[[:space:]]+"colors\.css";' "$style_file"
+        } > "$out_path"
+        return 0
     fi
-}
-
-# Copy a color file into place
-# Usage: sync_copy <dir> <source_basename> <target_basename>
-sync_copy() {
-    local dir="$1" src="$2" target="$3"
-    if [[ -n "$src" && -f "$dir/$src" ]]; then
-        cp "$dir/$src" "$dir/$target"
-        echo "  ✓ $target ← $src"
-    else
-        echo "  ✗ $target — no matching file found"
-    fi
+    return 1
 }
 
 # ── Component sync functions ─────────────────────────────────
@@ -79,7 +87,11 @@ sync_swaync() {
     echo "SwayNC:"
     local src
     src=$(resolve_file "$SWAYNC_DIR" "colors" "css")
-    sync_symlink "$SWAYNC_DIR" "$src" "colors.css"
+    if build_gtk_cache_style "$SWAYNC_DIR" "$src" "swaync-style.css"; then
+        echo "  ✓ swaync-style.css ← $src"
+    else
+        echo "  ✗ swaync-style.css — no matching file found"
+    fi
     if pgrep -x swaync >/dev/null 2>&1; then
         swaync-client -rs 2>/dev/null || swaync-client -R 2>/dev/null || true
     fi
@@ -89,62 +101,74 @@ sync_waybar() {
     echo "Waybar:"
     local src
     src=$(resolve_file "$WAYBAR_DIR" "colors" "css")
-    sync_copy "$WAYBAR_DIR" "$src" "colors.css"
+    if build_gtk_cache_style "$WAYBAR_DIR" "$src" "waybar-style.css"; then
+        echo "  ✓ waybar-style.css ← $src"
+    else
+        echo "  ✗ waybar-style.css — no matching file found"
+    fi
     pkill -SIGUSR2 waybar 2>/dev/null || true
 }
 
 sync_rofi() {
     echo "Rofi:"
+    ensure_cache_dir
     local src
     src=$(resolve_file "$ROFI_DIR" "colors" "rasi")
-    sync_symlink "$ROFI_DIR" "$src" "colors.rasi"
+    if [[ -n "$src" && -f "$ROFI_DIR/$src" ]]; then
+        cp "$ROFI_DIR/$src" "$THEME_CACHE_DIR/rofi-colors.rasi"
+        echo "  ✓ rofi-colors.rasi ← $src"
+    else
+        echo "  ✗ rofi-colors.rasi — no matching file found"
+    fi
 }
 
 sync_kitty() {
     echo "Kitty:"
-    local src
+    ensure_cache_dir
+    local src=""
     if [[ -f "$KITTY_DIR/${SCHEME}-${MODE}.conf" ]]; then
         src="${SCHEME}-${MODE}.conf"
     elif [[ -f "$KITTY_DIR/${MODE}-theme.conf" ]]; then
         src="${MODE}-theme.conf"
-    else
-        src=""
     fi
-    sync_copy "$KITTY_DIR" "$src" "theme.conf"
-    pkill -SIGUSR2 kitty 2>/dev/null || true
+    if [[ -n "$src" && -f "$KITTY_DIR/$src" ]]; then
+        cp "$KITTY_DIR/$src" "$THEME_CACHE_DIR/kitty-theme.conf"
+        echo "  ✓ kitty-theme.conf ← $src"
+    else
+        echo "  ✗ kitty-theme.conf — no matching file found"
+    fi
+    pkill -SIGUSR1 kitty 2>/dev/null || pkill -SIGUSR2 kitty 2>/dev/null || true
 }
 
 sync_alacritty() {
     echo "Alacritty:"
-    local src
+    ensure_cache_dir
+    local src=""
     if [[ -f "$ALACRITTY_DIR/themes/${SCHEME}-${MODE}.toml" ]]; then
         src="themes/${SCHEME}-${MODE}.toml"
     elif [[ -f "$ALACRITTY_DIR/themes/${MODE}.toml" ]]; then
         src="themes/${MODE}.toml"
-    else
-        src=""
     fi
     if [[ -n "$src" && -f "$ALACRITTY_DIR/$src" ]]; then
-        cp "$ALACRITTY_DIR/$src" "$ALACRITTY_DIR/theme.toml"
-        echo "  ✓ theme.toml ← $src"
+        cp "$ALACRITTY_DIR/$src" "$THEME_CACHE_DIR/alacritty-theme.toml"
+        echo "  ✓ alacritty-theme.toml ← $src"
         touch "$ALACRITTY_DIR/alacritty.toml" 2>/dev/null || true
     else
-        echo "  ✗ theme.toml — no matching file found"
+        echo "  ✗ alacritty-theme.toml — no matching file found"
     fi
 }
 
 sync_hyprland() {
     echo "Hyprland:"
-    local src
+    ensure_cache_dir
+    local src=""
     if [[ -f "$THEME_PRESETS/${SCHEME}-${MODE}.lua" ]]; then
         src="${SCHEME}-${MODE}.lua"
     elif [[ -f "$THEME_PRESETS/${MODE}.lua" ]]; then
         src="${MODE}.lua"
-    else
-        src=""
     fi
     if [[ -n "$src" ]]; then
-        cp "$THEME_PRESETS/$src" "$HYPR_DIR/theme.lua"
+        cp "$THEME_PRESETS/$src" "$THEME_CACHE_DIR/theme.lua"
         echo "  ✓ theme.lua ← presets/$src"
     else
         echo "  ✗ theme.lua — no matching preset found"
@@ -154,12 +178,24 @@ sync_hyprland() {
 
 sync_hyprlock() {
     echo "Hyprlock:"
+    ensure_cache_dir
     if [[ -f "$HYPR_DIR/hyprlock-colors-${MODE}.conf" ]]; then
-        cp "$HYPR_DIR/hyprlock-colors-${MODE}.conf" "$HYPR_DIR/hyprlock-colors.conf"
+        cp "$HYPR_DIR/hyprlock-colors-${MODE}.conf" "$THEME_CACHE_DIR/hyprlock-colors.conf"
         echo "  ✓ hyprlock-colors.conf ← hyprlock-colors-${MODE}.conf"
     else
         echo "  ✗ hyprlock-colors.conf — no matching file found"
     fi
+}
+
+init_cache_if_missing() {
+    ensure_cache_dir
+    [[ -s "$THEME_CACHE_DIR/swaync-style.css" ]]     || sync_swaync >/dev/null
+    [[ -s "$THEME_CACHE_DIR/waybar-style.css" ]]     || sync_waybar >/dev/null
+    [[ -s "$THEME_CACHE_DIR/rofi-colors.rasi" ]]     || sync_rofi >/dev/null
+    [[ -s "$THEME_CACHE_DIR/kitty-theme.conf" ]]     || sync_kitty >/dev/null
+    [[ -s "$THEME_CACHE_DIR/alacritty-theme.toml" ]] || sync_alacritty >/dev/null
+    [[ -s "$THEME_CACHE_DIR/theme.lua" ]]            || sync_hyprland >/dev/null
+    [[ -s "$THEME_CACHE_DIR/hyprlock-colors.conf" ]] || sync_hyprlock >/dev/null
 }
 
 # ── Validate: check that all color files exist for current scheme ──
@@ -200,29 +236,14 @@ do_status() {
     echo "Current theme state:"
     echo "  Scheme : $SCHEME"
     echo "  Mode   : $MODE"
+    echo "  Cache  : $THEME_CACHE_DIR"
     echo ""
-    echo "State files:"
-    echo "  ~/.cache/theme_mode   = $(cat "$HOME/.cache/theme_mode" 2>/dev/null || echo '(not set)')"
-    echo "  ~/.cache/theme_scheme = $(cat "$HOME/.cache/theme_scheme" 2>/dev/null || echo '(not set)')"
-    echo ""
-
-    # Show what each component currently points to
-    echo "Active color files:"
-    for dir in "$SWAYNC_DIR" "$WAYBAR_DIR" "$ROFI_DIR"; do
-        local name
-        name=$(basename "$dir")
-        local target_file=""
-        if [[ "$name" == "rofi" ]]; then
-            target_file="colors.rasi"
+    local f
+    for f in theme.lua hyprlock-colors.conf rofi-colors.rasi waybar-style.css swaync-style.css kitty-theme.conf alacritty-theme.toml; do
+        if [[ -f "$THEME_CACHE_DIR/$f" ]]; then
+            echo "  ✓ $f"
         else
-            target_file="colors.css"
-        fi
-        if [[ -L "$dir/$target_file" ]]; then
-            echo "  $name: $target_file → $(readlink "$dir/$target_file")"
-        elif [[ -f "$dir/$target_file" ]]; then
-            echo "  $name: $target_file (regular file)"
-        else
-            echo "  $name: $target_file (not found)"
+            echo "  - $f (using repo default)"
         fi
     done
 }
@@ -245,6 +266,10 @@ sync_all() {
 # ── Main ──────────────────────────────────────────────────────
 COMPONENT=""
 case "${1:-}" in
+    --init)
+        init_cache_if_missing
+        exit 0
+        ;;
     --status)
         do_status
         exit 0
@@ -282,8 +307,7 @@ case "${1:-}" in
         sync_all
         ;;
     *)
-        echo "Usage: $(basename "$0") [--status|--validate|--component <name>|--all]" >&2
+        echo "Usage: $(basename "$0") [--init|--status|--validate|--component <name>|--all]" >&2
         exit 1
         ;;
 esac
-

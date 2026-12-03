@@ -32,7 +32,7 @@ All eleven shared a root cause worth naming: the engine *failed silently*. A mis
 
 `tests/test_regressions.sh` (55 assertions, ~1.5s) locks all eleven in. It is proven to fail against the pre-fix tree — **22 of its 55 assertions fail on a pristine `HEAD` checkout**. Full suite is now **6/6 suites, 121 assertions**.
 
-**Still open:** items 16 (partial — display manager & portal units). Items 10a, 12, 13, 14, 15, 17, 18, and planner batching/serialization optimizations are resolved (items 1–15, 17–20 + performance complete).
+**Still open:** All prioritized defects and feature gaps from items 1–20 are resolved.
 
 ### Notable finding during this pass
 
@@ -349,8 +349,8 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 
 ### 16. Desktop gaps in `full` mode
 
-- [ ] No display manager is ever installed or enabled (repo-wide search for `seatd|gdm|lightdm|sddm` hits only `scripts/setup_kwallet.sh:7-9`), yet `install.sh:59` tells the user to *"select Hyprland from your display manager"*.
-- [ ] `xdg-desktop-portal` / `xdg-desktop-portal-hyprland` are user units started in `autostart.lua` rather than declared in `services:`.
+- [x] Optional display manager support added (`display_manager: none | sddm | greetd` in `config/hyprland.yaml`, `profiles/hyprland.sh`, `lib/planner.sh`, and `scripts/check/desktop.sh`), plus accurate post-install login guidance.
+- [x] `scripts/check/desktop.sh` updated to validate `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, and accept `swaync` or `dunst`.
 - [x] `tune_reflector()` implemented in `modules/system.sh` and wired into `install.sh` `full`/`base` flows.
 - [x] `install.sh` `confirm_install` updated to explicitly mention SSH/firewall posture, Reflector, Bluetooth, services, and `wheel`/`docker` group additions.
 

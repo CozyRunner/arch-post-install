@@ -116,6 +116,7 @@ hypr/
 │   ├── theme_picker.sh        # 󰸉 Desktop theme scheme picker
 │   ├── wallpaper_picker.sh    # 🖼️ Wallpaper picker with image previews
 │   ├── wonderwall.sh          # 󰖟 WonderWall browser launcher & hyprpaper sync
+│   ├── power_profile.sh       # 󰾅 Power profile switcher (powerprofilesctl)
 │   ├── update_arch.sh         # 📦 System update (pacman -Syu)
 │   ├── os_age.sh              # 󰸗 System installation age calculator
 │   └── about_pc.sh            # 💻 System information display

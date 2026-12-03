@@ -175,11 +175,16 @@ show_menu() {
 󰋩  Pick Local / Downloaded Wallpaper
 󰸉  Apply Latest WonderWall Download"
 
+    local -a color_args=()
+    local cache_colors="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+    [[ -s "$cache_colors" ]] && color_args=(-theme-str "$(cat "$cache_colors")")
+
     local choice=""
     choice=$(echo -e "$options" | rofi -dmenu -i \
         -p "󰋩  Wallpapers" \
         -mesg "  WonderWall & Hyprpaper" \
-        -theme "$ROFI_THEME") || true
+        -theme "$ROFI_THEME" \
+        "${color_args[@]}") || true
 
     [[ -z "$choice" ]] && return 0
 

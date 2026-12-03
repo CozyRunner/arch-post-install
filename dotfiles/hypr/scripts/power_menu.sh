@@ -24,10 +24,15 @@ options=$(jq -r '.[] | "\(.icon) \(.label)"' "$MENU_FILE")
 POWER_THEME="$HOME/.config/rofi/glassmorphism-power.rasi"
 [ ! -f "$POWER_THEME" ] && POWER_THEME="$HOME/.config/rofi/floating-menu.rasi"
 
+ROFI_COLOR_ARGS=()
+ROFI_CACHE_COLORS="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+[[ -s "$ROFI_CACHE_COLORS" ]] && ROFI_COLOR_ARGS=(-theme-str "$(cat "$ROFI_CACHE_COLORS")")
+
 selection=$(echo -e "$options" | rofi -dmenu -i \
   -p "" \
   -mesg "  $USER_NAME" \
-  -theme "$POWER_THEME") || true
+  -theme "$POWER_THEME" \
+  "${ROFI_COLOR_ARGS[@]}") || true
 
 # If nothing selected, exit quietly
 [[ -z "$selection" ]] && exit 0

@@ -28,6 +28,10 @@ if [[ -d "${SCRIPT_DIR}/profiles" ]]; then
     done
 fi
 
+# Global profile/confirmation defaults
+AUTO_YES="${AUTO_YES:-false}"
+PROFILE="${PROFILE:-hyprland}"
+
 # ── Help ──────────────────────────────────────
 show_help() {
     cat << EOF
@@ -39,13 +43,16 @@ Modes:
   dotfiles    Deploy dotfiles only
 
 Options:
-  -v, --verbose    Enable verbose output
-  -d, --dry-run    Show what would be done without executing
-  -h, --help       Show this help message
+  -p, --profile NAME  Target desktop profile (default: hyprland)
+  -y, --yes           Non-interactive mode (skip confirmation prompt)
+  -v, --verbose       Enable verbose output
+  -d, --dry-run       Show what would be done without executing
+  -h, --help          Show this help message
 
 Examples:
   ./install.sh              Interactive mode
   ./install.sh full         Full install non-interactively
+  ./install.sh -y full      Unattended full install
   ./install.sh -v base      Verbose base install
   ./install.sh -d dotfiles  Preview dotfiles deployment
 EOF
@@ -62,6 +69,18 @@ while [[ $# -gt 0 ]]; do
         -d|--dry-run)
             DRY_RUN=true
             shift
+            ;;
+        -y|--yes)
+            AUTO_YES=true
+            shift
+            ;;
+        -p|--profile)
+            if [[ -z "${2:-}" ]]; then
+                echo "Error: --profile requires a name argument" >&2
+                exit 3
+            fi
+            PROFILE="$2"
+            shift 2
             ;;
         -h|--help)
             show_help
@@ -142,6 +161,11 @@ confirm_install() {
             ;;
     esac
 
+    if [[ "${AUTO_YES}" == true ]]; then
+        log_info "Auto-confirmed installation mode: ${MODE} (--yes)"
+        return 0
+    fi
+
     echo ""
     read -rp "  Proceed? [y/N]: " yn
     case "${yn}" in
@@ -170,9 +194,9 @@ show_execution_plan() {
     echo ""
 
     if [[ "${MODE}" == "dotfiles" ]]; then
-        "${planner}" plan --config "${CONFIG_DIR}/hyprland.yaml"
+        "${planner}" plan --profile "${PROFILE}" --config "${CONFIG_DIR}/${PROFILE}.yaml"
     else
-        "${planner}" plan
+        "${planner}" plan --profile "${PROFILE}"
     fi
 }
 
@@ -197,7 +221,7 @@ main() {
     require_root
     confirm_install
 
-    log_step "Starting '${MODE}' installation"
+    log_step "Starting '${MODE}' installation (profile: ${PROFILE})"
 
     case "${MODE}" in
         full)
@@ -217,7 +241,17 @@ main() {
             setup_system_fonts
             setup_system_shell
             setup_flatpak
-            setup_hyprland
+            if declare -f "setup_${PROFILE}" &>/dev/null; then
+                "setup_${PROFILE}"
+            else
+                log_warn "No setup_${PROFILE}() handler defined; deploying ${PROFILE}.yaml directly"
+                local p_cfg="${CONFIG_DIR}/${PROFILE}.yaml"
+                if [[ -f "${p_cfg}" ]]; then
+                    install_packages_from_config "${p_cfg}"
+                    enable_services_from_config "${p_cfg}"
+                    deploy_dotfiles_from_config "${p_cfg}"
+                fi
+            fi
             ;;
         base)
             tune_pacman
@@ -237,7 +271,7 @@ main() {
         dotfiles)
             # This mode skips setup_core, so yq may not be installed yet.
             require_yaml_parser || exit 4
-            deploy_dotfiles_from_config "${CONFIG_DIR}/hyprland.yaml"
+            deploy_dotfiles_from_config "${CONFIG_DIR}/${PROFILE}.yaml"
             ;;
         *)
             log_error "Unknown mode: ${MODE}"

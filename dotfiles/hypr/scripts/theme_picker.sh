@@ -18,9 +18,14 @@ options=" Catppuccin — Soothing pastel aesthetic
  Glassmorphism — Frosted modern glass Lumina aesthetic
  Default — Classic clean desktop aesthetic"
 
+ROFI_COLOR_ARGS=()
+ROFI_CACHE_COLORS="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+[[ -s "$ROFI_CACHE_COLORS" ]] && ROFI_COLOR_ARGS=(-theme-str "$(cat "$ROFI_CACHE_COLORS")")
+
 selection=$(echo -e "$options" | rofi -dmenu -i \
   -p "󰸉  Theme Schemes" \
-  -theme "$ROFI_CONFIG/theme-picker.rasi")
+  -theme "$ROFI_CONFIG/theme-picker.rasi" \
+  "${ROFI_COLOR_ARGS[@]}") || true
 
 case "$selection" in
   *"Catppuccin"*)
@@ -58,7 +63,8 @@ mode_options="🌑 Dark Variant
 
 mode_selection=$(echo -e "$mode_options" | rofi -dmenu -i \
   -p "🎨 Select Variant" \
-  -theme "$ROFI_CONFIG/floating-menu.rasi")
+  -theme "$ROFI_CONFIG/floating-menu.rasi" \
+  "${ROFI_COLOR_ARGS[@]}") || true
 
 case "$mode_selection" in
   *"Dark"*)

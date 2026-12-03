@@ -58,6 +58,15 @@ hl.window_rule({
 	center = true,
 })
 
+-- Display layout GUI (nwg-displays)
+hl.window_rule({
+	name = "nwg-displays-rules",
+	match = { class = "^(nwg-displays)$" },
+	float = true,
+	size = { 900, 620 },
+	center = true,
+})
+
 -- WonderWall 4K wallpaper browser & downloader
 hl.window_rule({
 	name = "wonderwall-rules",

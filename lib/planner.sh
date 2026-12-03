@@ -631,6 +631,23 @@ plan_discover_profile() {
             plan_register "CREATE" "profile" "xdg user directories" "missing" "created" "Run xdg-user-dirs-update" "safe"
         fi
 
+        # Display Manager (optional in profile config)
+        local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${profile_name}.yaml}"
+        local target_dm=""
+        [[ -f "${profile_yaml}" ]] && target_dm="$(yaml_value_get "${profile_yaml}" "display_manager")"
+        case "${target_dm}" in
+            sddm|greetd)
+                if service_enabled "${target_dm}.service" || service_enabled "${target_dm}"; then
+                    plan_register "NOOP" "profile" "display manager (${target_dm})" "enabled" "enabled" "already enabled" "safe"
+                else
+                    plan_register "ENABLE" "profile" "display manager (${target_dm})" "disabled/missing" "enabled" "Install and enable ${target_dm} display manager" "safe"
+                fi
+                ;;
+            none|"")
+                plan_register "NOOP" "profile" "display manager" "none" "none" "opt-in via display_manager (sddm|greetd)" "safe"
+                ;;
+        esac
+
         # KWallet PAM
         local pam_login="/etc/pam.d/login"
         if [[ -f "${pam_login}" ]] && grep -q "pam_kwallet5" "${pam_login}" 2>/dev/null; then

@@ -74,7 +74,7 @@ FIX_CMD_ALLOWED_CMDS="sudo pacman yay paru pikaur systemctl journalctl ufw
     usermod gpasswd groupadd useradd chpasswd passwd visudo mkinitcpio
     paccache efibootmgr grub-mkconfig dracupgrub blkid lsblk findmnt ip
     rfkill bluetoothctl modprobe sysctl hwclock nmcli resolvectl fstrim
-    systemctl-sysusers bootctl update-grub echo printf xargs
+    systemctl-sysusers bootctl update-grub echo printf xargs flatpak
     ./install.sh"
 
 # /**

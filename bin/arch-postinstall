@@ -29,6 +29,8 @@ source "${LIB_DIR}/checks.sh"
 source "${LIB_DIR}/doctor.sh"
 # shellcheck disable=SC1091
 source "${LIB_DIR}/planner.sh"
+# shellcheck disable=SC1091
+source "${LIB_DIR}/drift.sh"
 
 # Load all check category modules
 #
@@ -90,6 +92,7 @@ Commands:
   fix [cat...]       Interactively apply suggested remediation commands
   status             Run both configuration checks and runtime health checks
   plan               Generate a non-modifying dry-run execution plan
+  drift              Report explicitly installed packages not declared in YAML
   install [mode]     Launch the post-installation setup engine (full|base|dotfiles)
   list [categories]  Display available check categories and system modules
 
@@ -113,6 +116,7 @@ Options:
   --fix              Automatically enter remediation mode (with doctor)
   -y, --yes          Non-interactive mode (auto-confirm remediation fixes)
   -j, --json         Output results as clean JSON
+  --export           Emit YAML snippet (with drift)
   -v, --verbose      Enable detailed diagnostic output
   -q, --quiet        Quiet mode (show only warnings and failures)
   -n, --no-color     Disable ANSI color formatting
@@ -148,8 +152,10 @@ EOF
 COMMAND=""
 declare -a CATEGORIES=()
 JSON_OUTPUT=false
+DRIFT_EXPORT=false
 DOCTOR_FIX=false
 AUTO_YES=false
+PROFILE_EXPLICIT=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -175,6 +181,10 @@ while [[ $# -gt 0 ]]; do
             init_output
             shift
             ;;
+        --export)
+            DRIFT_EXPORT=true
+            shift
+            ;;
         -v|--verbose)
             VERBOSE_MODE=true
             shift
@@ -194,6 +204,7 @@ while [[ $# -gt 0 ]]; do
                 exit 3
             fi
             PROFILE="$2"
+            PROFILE_EXPLICIT=true
             shift 2
             ;;
         -c|--config)
@@ -204,7 +215,7 @@ while [[ $# -gt 0 ]]; do
             CUSTOM_CONFIG="$2"
             shift 2
             ;;
-        check|health|doctor|fix|status|install|list|plan)
+        check|health|doctor|fix|status|install|list|plan|drift)
             if [[ -z "${COMMAND}" ]]; then
                 COMMAND="$1"
                 if [[ "$1" == "fix" ]]; then
@@ -270,11 +281,22 @@ handle_install() {
         echo "Error: install.sh not found at ${ROOT_DIR}/install.sh" >&2
         exit 4
     fi
-    exec bash "${ROOT_DIR}/install.sh" ${mode:+"${mode}"}
+    local -a install_args=()
+    [[ "${AUTO_YES}" == true ]] && install_args+=("-y")
+    [[ "${VERBOSE_MODE:-false}" == true ]] && install_args+=("-v")
+    [[ "${PROFILE_EXPLICIT:-false}" == true ]] && install_args+=("-p" "${PROFILE}")
+    [[ -n "${mode}" ]] && install_args+=("${mode}")
+
+    exec bash "${ROOT_DIR}/install.sh" "${install_args[@]}"
 }
 
 handle_plan() {
     execute_plan
+    return $?
+}
+
+handle_drift() {
+    execute_drift
     return $?
 }
 
@@ -444,6 +466,11 @@ case "${COMMAND}" in
     plan)
         require_yaml_parser || exit 4
         handle_plan
+        exit $?
+        ;;
+    drift)
+        require_yaml_parser || exit 4
+        handle_drift
         exit $?
         ;;
     *)

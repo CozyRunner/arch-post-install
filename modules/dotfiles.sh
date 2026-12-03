@@ -120,4 +120,35 @@ deploy_dotfiles_from_config() {
             fi
         done
     fi
+
+    # Prune old backups if a backup directory was created in this run
+    if [[ -d "${BACKUP_DIR}" ]]; then
+        prune_dotfile_backups
+    fi
+}
+
+# /**
+#  * prune_dotfile_backups()
+#  * Keeps only the newest MAX_DOTFILE_BACKUPS ~/.config-backup-* directories.
+#  */
+prune_dotfile_backups() {
+    local max_keep="${MAX_DOTFILE_BACKUPS:-3}"
+    [[ "${max_keep}" =~ ^[0-9]+$ ]] || max_keep=3
+
+    local -a backups=()
+    local dir
+    while IFS= read -r dir; do
+        [[ -n "${dir}" && -d "${dir}" ]] && backups+=("${dir}")
+    done < <(ls -dt "${HOME}"/.config-backup-* 2>/dev/null || true)
+
+    local count=${#backups[@]}
+    if (( count > max_keep )); then
+        local idx removed=0
+        for (( idx = max_keep; idx < count; idx++ )); do
+            if rm -rf "${backups[$idx]}"; then
+                removed=$((removed + 1))
+            fi
+        done
+        [[ ${removed} -gt 0 ]] && log_info "Pruned ${removed} older dotfile backup(s) (kept ${max_keep})"
+    fi
 }

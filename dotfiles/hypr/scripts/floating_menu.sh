@@ -55,11 +55,16 @@ rofi_menu() {
     local message="$2"
     local options="$3"
 
+    local -a color_args=()
+    local cache_colors="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+    [[ -s "$cache_colors" ]] && color_args=(-theme-str "$(cat "$cache_colors")")
+
     local choice=""
     choice=$(echo -e "$options" | rofi -dmenu -i \
         -p "$prompt" \
         -mesg "  $message" \
-        -theme "$ROFI_THEME") || true
+        -theme "$ROFI_THEME" \
+        "${color_args[@]}") || true
 
     echo "$choice"
 }
@@ -331,7 +336,8 @@ menu_config() {
 󰒓  Look & Feel / Animations
 󰖲  Window Rules & Layout
 󰐥  Autostart Daemons
-󰍹  Monitor Settings
+󰍹  Display Setup (nwg-displays)
+󰍹  Monitor Settings (monitors.lua)
 󰒲  Hypridle Settings
 󰂎  Power Management (Hyprlock)
 󰂚  Notification Settings"
@@ -362,6 +368,13 @@ menu_config() {
         *"Autostart Daemons"*)
             launch_term "Autostart Settings" "large-floating-term" "$EDITOR_APP" "$HYPR_DIR/config/autostart.lua"
             ;;
+        *"Display Setup"*)
+            if command -v nwg-displays &>/dev/null; then
+                nwg-displays & disown
+            else
+                notify-send "Display Setup" "nwg-displays is not installed.\nInstall via: sudo pacman -S nwg-displays" -i dialog-warning 2>/dev/null || true
+            fi
+            ;;
         *"Monitor Settings"*)
             launch_term "Monitor Settings" "large-floating-term" "$EDITOR_APP" "$HYPR_DIR/config/monitors.lua"
             ;;
@@ -389,6 +402,7 @@ menu_config() {
 menu_power() {
     local options="󰌍  Back to Main Menu
 󰅶  Keep System Awake
+󰾅  Power Profile
 󰌾  Lock Session
 󰤄  Suspend System
 󰑐  Reboot System
@@ -405,6 +419,9 @@ menu_power() {
             ;;
         *"Keep System Awake"*|*"Keep Awake"*)
             bash "$SCRIPTS_DIR/keep_awake.sh" menu
+            ;;
+        *"Power Profile"*)
+            bash "$SCRIPTS_DIR/power_profile.sh" menu
             ;;
         *"Lock"*)
             ~/.config/hypr/scripts/session.sh lock

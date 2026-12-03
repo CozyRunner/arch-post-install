@@ -3,6 +3,9 @@
 # Packages, services, and dotfiles for Hyprland
 # ─────────────────────────────────────────────
 
+# Display manager for graphical login (none | sddm | greetd)
+display_manager: none
+
 packages:
   pacman:
     # Compositor & ecosystem
@@ -100,6 +103,7 @@ packages:
     - papirus-icon-theme
     - adwaita-icon-theme
     - nwg-look
+    - nwg-displays        # multi-monitor layout & scaling GUI
     - xsettingsd          # broadcasts nwg-look settings to X11/XWayland apps
 
     # Fonts

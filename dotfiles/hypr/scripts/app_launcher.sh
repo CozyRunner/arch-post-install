@@ -437,6 +437,10 @@ main() {
     if [[ -f "$ROFI_THEME" ]]; then
         theme_arg=(-theme "$ROFI_THEME")
     fi
+    local cache_colors="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
+    if [[ -s "$cache_colors" ]]; then
+        theme_arg+=(-theme-str "$(cat "$cache_colors")")
+    fi
 
     export ROFI_LAUNCHER_MODE="$mode"
     exec rofi -show apps -modes "apps:$0" "${theme_arg[@]}"

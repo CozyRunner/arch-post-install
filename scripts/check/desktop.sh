@@ -43,7 +43,7 @@ check_desktop() {
     fi
 
     # 3. Essential desktop ecosystem tools
-    local -a de_tools=("waybar" "rofi" "kitty" "dunst" "xdg-desktop-portal-hyprland")
+    local -a de_tools=("waybar" "rofi" "kitty" "xdg-desktop-portal-hyprland")
     for tool in "${de_tools[@]}"; do
         if package_installed "${tool}" || command_exists "${tool}"; then
             pass "desktop" "tool_${tool}" "Desktop component '${tool}' is installed"
@@ -52,6 +52,39 @@ check_desktop() {
                  "" "sudo pacman -S --needed ${tool}"
         fi
     done
+
+    # Notification daemon: accept either swaync (primary) or dunst
+    if package_installed "swaync" || command_exists swaync; then
+        pass "desktop" "tool_notifications" "Notification daemon 'swaync' is installed"
+    elif package_installed "dunst" || command_exists dunst; then
+        pass "desktop" "tool_notifications" "Notification daemon 'dunst' is installed"
+    else
+        warn "desktop" "tool_notifications" "No notification daemon installed (swaync/dunst)" \
+             "Install notification daemon" "sudo pacman -S --needed swaync" \
+             "swaync or dunst installed" "missing"
+    fi
+
+    # GTK portal backend (used for file pickers and wallpaper portal requests)
+    if package_installed "xdg-desktop-portal-gtk"; then
+        pass "desktop" "tool_portal_gtk" "GTK desktop portal backend is installed"
+    else
+        info "desktop" "tool_portal_gtk" "Optional package 'xdg-desktop-portal-gtk' not installed"
+    fi
+
+    # Optional display manager configured in profile
+    local target_dm
+    target_dm="$(yaml_value_get "${profile_yaml}" "display_manager")"
+    case "${target_dm}" in
+        sddm|greetd)
+            if service_enabled "${target_dm}.service" || service_enabled "${target_dm}"; then
+                pass "desktop" "display_manager" "Display manager '${target_dm}' is enabled"
+            else
+                warn "desktop" "display_manager" "Display manager '${target_dm}' is not enabled" \
+                     "Enable display manager service" "sudo systemctl enable ${target_dm}.service" \
+                     "enabled" "disabled"
+            fi
+            ;;
+    esac
 
     # 4. Dotfiles symlinks
     local -a dotfiles_list=()
