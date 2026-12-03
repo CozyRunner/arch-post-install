@@ -1051,19 +1051,21 @@ EOF
 
     # 7. sync_theme.sh writes active theme files out-of-tree under THEME_CACHE_DIR
     tc_dir="${TMP_DIR}/theme_cache_test"
-    XDG_CACHE_HOME="${TMP_DIR}/xdg_cache" THEME_CACHE_DIR="${tc_dir}" \
+    XDG_CONFIG_HOME="${TMP_DIR}/xdg_config" XDG_CACHE_HOME="${TMP_DIR}/xdg_cache" THEME_CACHE_DIR="${tc_dir}" \
         bash "${ROOT_DIR}/dotfiles/hypr/scripts/sync_theme.sh" --all >/dev/null 2>&1 || true
-    if [[ -s "${tc_dir}/theme.lua" && -s "${tc_dir}/waybar-style.css" && -s "${tc_dir}/swaync-style.css" && -s "${tc_dir}/rofi-colors.rasi" ]]; then
+    if [[ -s "${tc_dir}/theme.lua" && -s "${tc_dir}/waybar-style.css" && -s "${tc_dir}/swaync-style.css" && -s "${tc_dir}/rofi-colors.rasi" && -s "${tc_dir}/kitty-theme.conf" ]]; then
         ok
     else
         fail "sync_theme.sh populates out-of-tree cache artifacts"
     fi
 
-    # 7b. No static .rasi or alacritty.toml hardcodes optional ~/.cache/arch-theme imports
-    if ! grep -rn "\.cache/arch-theme" "${ROOT_DIR}/dotfiles/rofi/" "${ROOT_DIR}/dotfiles/alacritty/alacritty.toml" 2>/dev/null; then
+    # 7b. No static .rasi or alacritty.toml hardcodes optional ~/.cache/arch-theme imports,
+    #     and kitty.conf avoids non-relative globinclude paths
+    if ! grep -rn "\.cache/arch-theme" "${ROOT_DIR}/dotfiles/rofi/" "${ROOT_DIR}/dotfiles/alacritty/alacritty.toml" 2>/dev/null && \
+       ! grep -qE '^[[:space:]]*globinclude[[:space:]]+(/|~|\$)' "${ROOT_DIR}/dotfiles/kitty/kitty.conf"; then
         ok
     else
-        fail "rofi/alacritty static configs avoid hardcoded missing-cache imports"
+        fail "rofi/alacritty/kitty static configs avoid missing-cache or non-relative globinclude imports"
     fi
 
     # 8. power_profile.sh status emits valid JSON and hypridle.conf pauses media on sleep

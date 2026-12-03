@@ -49,6 +49,9 @@ dotfiles/rofi/recent_apps
 dotfiles/rofi/apps_cache
 dotfiles/rofi/history
 
+# Kitty runtime theme override
+dotfiles/kitty/runtime-theme*.conf
+
 # ── Backups & Overrides ───────────────────────────────────────────────────────
 .config-backup-*/
 config-backup-*/

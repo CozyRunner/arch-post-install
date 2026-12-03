@@ -133,6 +133,10 @@ sync_kitty() {
     fi
     if [[ -n "$src" && -f "$KITTY_DIR/$src" ]]; then
         cp "$KITTY_DIR/$src" "$THEME_CACHE_DIR/kitty-theme.conf"
+        local cfg_kitty_dir="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
+        if [[ -d "$cfg_kitty_dir" ]]; then
+            ln -sfn "$THEME_CACHE_DIR/kitty-theme.conf" "$cfg_kitty_dir/runtime-theme.conf"
+        fi
         echo "  ✓ kitty-theme.conf ← $src"
     else
         echo "  ✗ kitty-theme.conf — no matching file found"

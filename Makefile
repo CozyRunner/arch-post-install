@@ -116,7 +116,7 @@ fish: ## Setup Fish + Fisher
 	@chmod +x scripts/setup_fish.sh
 	@bash scripts/setup_fish.sh
 
-lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, and Rofi checks
+lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, Rofi, and Kitty checks
 	@echo "Running shellcheck..."
 	@shellcheck -S warning bin/arch-postinstall lib/*.sh scripts/check/*.sh tests/*.sh install.sh modules/*.sh scripts/*.sh 2>/dev/null || echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"
 	@echo "Checking bash syntax..."
@@ -134,6 +134,10 @@ lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, and Rofi checks
 	@if command -v rofi &>/dev/null; then \
 		echo "Validating Rofi themes..."; \
 		for f in dotfiles/rofi/*.rasi; do err=$$(rofi -theme "$$f" -dump-theme 2>&1 >/dev/null || true); [ -z "$$err" ] || { echo "$$err"; exit 1; }; done; \
+	fi
+	@if command -v kitty &>/dev/null; then \
+		echo "Validating Kitty config..."; \
+		kitty +runpy 'import sys; from kitty.config import load_config; errs = []; load_config("dotfiles/kitty/kitty.conf", accumulate_bad_lines=errs); errs and print("\n".join(str(e) for e in errs)); sys.exit(1 if errs else 0)'; \
 	fi
 	@echo "Done."
 

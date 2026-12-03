@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `install.sh`, `bin/arch-postinstall`:
   - Added non-interactive `-y`/`--yes` and `-p`/`--profile NAME` options with CLI forwarding.
 - `dotfiles/hypr/scripts/sync_theme.sh`, `toggle_theme.sh`, `dotfiles/hypr/hyprland.lua`, `hyprlock.conf`, `autostart.lua`, `kitty/kitty.conf`, `dotfiles/hypr/scripts/*.sh`:
-  - Moved runtime theme outputs into out-of-tree `~/.cache/arch-theme/` so theme toggling and synchronization no longer dirty tracked `dotfiles/` files, while keeping `dotfiles/rofi/*.rasi` and `alacritty.toml` free of optional cache `@import` paths (`-theme-str` override used safely when cached colors exist).
+  - Moved runtime theme outputs into out-of-tree `~/.cache/arch-theme/` so theme toggling and synchronization no longer dirty tracked `dotfiles/` files, while keeping `dotfiles/rofi/*.rasi` and `alacritty.toml` free of optional cache `@import` paths (`-theme-str` override used safely when cached colors exist) and using relative `globinclude runtime-theme*.conf` in `dotfiles/kitty/kitty.conf` with `.gitignore` protection.
 - `dotfiles/hypr/hypridle.conf`:
   - Added `playerctl -a pause` to `before_sleep_cmd` prior to locking/suspend.
 - `scripts/check/desktop.sh`:
