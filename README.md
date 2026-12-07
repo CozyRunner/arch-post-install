@@ -209,6 +209,7 @@ chmod +x install.sh bin/arch-postinstall
 ### Makefile Shortcuts
 
 ```bash
+make checklist              # Run pre-flight checklist before install
 make full                   # Full install (base + Hyprland + dotfiles)
 make base                   # Base packages only
 make dotfiles               # Deploy dotfiles

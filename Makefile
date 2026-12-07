@@ -1,4 +1,4 @@
-.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean clean-backups check health doctor fix status plan drift test restore prereq zram btrfs firewall
+.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean clean-backups check health doctor fix status plan drift checklist test restore prereq zram btrfs firewall
 
 help: ## Show this help
 	@echo ""
@@ -64,6 +64,10 @@ plan: ## Generate dry-run execution plan without modifying system state
 drift: ## Detect explicitly installed packages missing from YAML configs
 	@chmod +x bin/arch-postinstall
 	@./bin/arch-postinstall drift $(if $(JSON),--json,) $(if $(PROFILE),--profile $(PROFILE),) $(if $(CONFIG),--config $(CONFIG),)
+
+checklist: ## Run pre-flight checklist before installation
+	@chmod +x scripts/checklist.sh
+	@bash scripts/checklist.sh $(if $(MODE),--mode $(MODE),) $(if $(PROFILE),--profile $(PROFILE),)
 
 test: ## Execute complete test suite
 	@chmod +x tests/test_runner.sh tests/*.sh

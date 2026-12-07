@@ -2,19 +2,20 @@
 
 Prioritized list of defects and structural improvements identified during a full code review of the engine (`install.sh`, `bin/`, `lib/`, `modules/`, `scripts/`) and the desktop layer (`dotfiles/`).
 
-**Status legend:** `[ ]` open · `[~]` in progress · `[x]` done · `[~]` deferred with reason
+**Status legend:** `[ ]` open · `[~]` in progress · `[x]` done · `[d]` deferred with reason
 
 Every entry cites `file:line` and, where the defect is behavioural, a concrete reproduction or measurement so it can be confirmed without re-reading the whole engine.
 
-**Baseline at time of writing:** `make test` passes 5/5 suites, 66 assertions, ~3m33s.
+**Historical baseline (initial review):** `make test` passed 5/5 suites, 66 assertions, ~3m33s.  
+**Current test coverage:** 6/6 suites, 189 assertions (`test_regressions.sh`: 123, `test_framework.sh`: 14, `test_cli.sh`: 9, `test_json.sh`: 5, `test_categories.sh`: 8, `test_plan.sh`: 30).
 
 ---
 
 ## Progress
 
-**P0, P1, and P2 item 11 complete. Items 1–11 are all fixed and covered by regression tests.**
+**All prioritized defects and feature gaps from items 1–20 are complete and locked in by regression tests.**
 
-All eleven shared a root cause worth naming: the engine *failed silently*. A missing parser, an unexpected file type, a missing binary, a command that never ran, a failed remediation, an uninitialised variable, a record delimiter that couldn't survive its own data, and a remediation filed in the wrong positional slot all produced the same outcome — a successful-looking run that did the wrong thing, or a destructive one. Each now fails loudly and refuses to act on state it has not verified.
+Items 1–11 shared a root cause worth naming: the engine *failed silently*. A missing parser, an unexpected file type, a missing binary, a command that never ran, a failed remediation, an uninitialised variable, a record delimiter that couldn't survive its own data, and a remediation filed in the wrong positional slot all produced the same outcome — a successful-looking run that did the wrong thing, or a destructive one. Each now fails loudly and refuses to act on state it has not verified.
 
 | # | Item | Resolution |
 |---|---|---|
@@ -29,10 +30,19 @@ All eleven shared a root cause worth naming: the engine *failed silently*. A mis
 | 9 | `eval` on config-derived fix strings | New allowlist validator; unsafe fixes are refused, not executed |
 | 10 | `\|` delimiter corrupted fix commands and shifted fields | Records now US-delimited (`CHECK_FIELD_SEP`); nothing is rewritten, all 8 fields round-trip |
 | 11 | Remediations filed in the `details` slot, prose in `fix_cmd` | 13 call sites corrected; remediations reaching `suggested_fix` went 1/12 → 12/12; `tests/lint_check_slots.sh` prevents recurrence |
+| 12 | Duplicated YAML parsers in `lib/common.sh` and `modules/core.sh` | Extracted shared `lib/yaml.sh` sourced by both engines |
+| 13 | `json_escape` multi-line order & subshell overhead | Fixed `sed` join order and added pure-bash `json_escape_var` fast path |
+| 14 | Idempotency gaps in system/user/dotfiles modules | Key-preserving `set_etc_key` and non-mutating guards across modules |
+| 15 | Service suffix stripping & user bus timers | `resolve_service_unit()` preserves `.timer`/`.socket`/`.service` across system/user |
+| 16 | Desktop `full` mode gaps | Added `display_manager` (`none`/`sddm`/`greetd`), `tune_reflector()`, portal checks, pre-install checklist & confirmation summary |
+| 17 | Planner summary arithmetic & `--config` semantics | Tracked `PLAN_SKIPPED` separately and cleaned up `plan_discover_profile` |
+| 18 | CLI argument & check-glob validation gaps | De-duplicated categories, `doctor fix`, strict exit 3/4 validation |
+| 19 | Missing glassmorphism Alacritty themes | Added `glassmorphism-dark.toml` and `glassmorphism-light.toml` |
+| 20 | Documentation drift & stale paths | Synced `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md` |
 
-`tests/test_regressions.sh` (55 assertions, ~1.5s) locks all eleven in. It is proven to fail against the pre-fix tree — **22 of its 55 assertions fail on a pristine `HEAD` checkout**. Full suite is now **6/6 suites, 121 assertions**.
+`tests/test_regressions.sh` (123 assertions) locks these behaviours in. Full suite covers **6/6 suites, 189 assertions**.
 
-**Still open:** All prioritized defects and feature gaps from items 1–20 are resolved.
+**Still open:** Only 2 standalone test-fixture checkboxes remain under [Regression tests to add](#regression-tests-to-add) (pristine `pacman.conf` `CHANGE` test and explicit planner summary arithmetic assertion).
 
 ### Notable finding during this pass
 
@@ -352,7 +362,7 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 - [x] Optional display manager support added (`display_manager: none | sddm | greetd` in `config/hyprland.yaml`, `profiles/hyprland.sh`, `lib/planner.sh`, and `scripts/check/desktop.sh`), plus accurate post-install login guidance.
 - [x] `scripts/check/desktop.sh` updated to validate `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, and accept `swaync` or `dunst`.
 - [x] `tune_reflector()` implemented in `modules/system.sh` and wired into `install.sh` `full`/`base` flows.
-- [x] `install.sh` `confirm_install` updated to explicitly mention SSH/firewall posture, Reflector, Bluetooth, services, and `wheel`/`docker` group additions.
+- [x] `install.sh` pre-flight checklist (`scripts/checklist.sh`) and `confirm_install` updated to validate Arch OS, sudo/wheel access, internet connectivity, `/var/lib/pacman/db.lck`, disk space, core CLI tools, storage/GPU, and YAML/dotfiles impact while offering inline `[y/N/p]` dry-run plan preview and explicitly surfacing SSH/firewall posture, Reflector, Bluetooth, services, and `wheel`/`docker` group additions.
 
 ### 17. Planner summary arithmetic and `--config` semantics
 
@@ -371,8 +381,8 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 - [x] `ARCHITECTURE.md:155` — duplicate `## 4.` heading (two sections numbered 4) resolved.
 - [x] `ARCHITECTURE.md:141` — claims 14 Lua presets; 16 exist (updated).
 - [x] `ARCHITECTURE.md` lists 7 theme schemes; 8 families (16 variants) ship (updated).
-- [x] `yq` — the tool that decides whether the engine works — is documented as a hard dependency across `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md`, with mandatory checks in `Makefile:70` and preflights in `install.sh` / `arch-postinstall`.
-- [x] File trees in `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `dotfiles/hypr/README.md` updated to accurately reflect `lib/planner.sh`, `tests/test_plan.sh`, `tests/test_regressions.sh`, `tests/lint_check_slots.sh`, `dotfiles/swaync/`, and removal of `archive/`.
+- [x] `yq` — the tool that decides whether the engine works — is documented as a hard dependency across `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md`, with mandatory checks in `Makefile:76` and preflights in `install.sh` / `arch-postinstall`.
+- [x] File trees in `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `dotfiles/hypr/README.md` updated to accurately reflect `lib/planner.sh`, `tests/test_plan.sh`, `tests/test_regressions.sh`, `tests/lint_check_slots.sh`, `dotfiles/swaync/`, and removal of root `archive/`.
 - [x] Corrected 7-argument contract violation in `docs/check-framework.md` and documented `tests/lint_check_slots.sh`.
 - [x] Corrected stale keybindings (`SUPER + Alt + T` / `SUPER + Shift + T`), PipeWire sound troubleshooting, and modern `hyprctl rollinglog` diagnostics.
 
@@ -382,13 +392,23 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 
 Every P0/P1 bug above is cheap to test for. Adding these fixtures would have caught all of them.
 
-- [ ] **No-`yq` fixture** — run `make test` with `yq` absent from `PATH` and assert the package/group lists are non-empty. Currently CI (`.github/workflows/lint.yml:15`) installs only `jq`, so CI *is* exercising the broken path — this is likely why the suite is not actually green in CI today.
-- [ ] **Regular-file dotfile** — create `~/.config/<app>` as a file, deploy, assert the file was backed up and is recoverable.
-- [ ] **Pristine `pacman.conf`** — assert `plan` reports pacman tuning as `CHANGE`, not `NOOP`.
-- [ ] **Doctor-fix failure** — point a fix at a command that fails, assert the CLI exits non-zero.
-- [ ] **`plan --no-color`** — assert it terminates and exits 0. (Note: this is **not** currently broken; see below. It is only cheap insurance.)
-- [ ] **Summary arithmetic** — assert `changes + already_satisfied + skipped == total_operations`.
-- [x] **JSON escaping** — tested multi-line strings with quotes, backslashes and tabs through `json_escape` and `jq`-validated the result.
+- [x] **No-`yq` fixture** — covered by `tests/test_regressions.sh:71-148` (verifies `packages.pacman`/`user.groups`/`services` populate with `yq`, and verifies `require_yaml_parser` and CLI commands exit `4` when `yq` is hidden via restricted `PATH`); `.github/workflows/lint.yml:18` installs both `jq` and `yq`.
+- [x] **Regular-file dotfile** — covered by `tests/test_regressions.sh:149-215` (creates a regular file, directory, and stale symlink under `$HOME/.config/<app>`, deploys, and verifies backup preservation and symlink creation).
+- [ ] **Pristine `pacman.conf`** — assert `plan` reports pacman tuning as `CHANGE`, not `NOOP` (currently `tests/test_plan.sh:312-326` checks `/etc/pacman.conf` checksum safety only).
+- [x] **Doctor-fix failure** — covered by `tests/test_regressions.sh:426-452` (verifies `run_doctor_fix` returns `1` on failed remediation and `0` when all pass).
+- [x] **`plan --no-color`** — covered by `tests/test_plan.sh:64-67` (asserts clean exit and no ANSI escape sequences).
+- [ ] **Summary arithmetic** — assert `changes + already_satisfied + skipped == total_operations` in `arch-postinstall plan --json`.
+- [x] **JSON escaping** — covered by `tests/test_regressions.sh:908-937` (tests multi-line strings with quotes, backslashes, and tabs across `json_escape`, `json_escape_var`, and the `sed` fallback, validated with `jq`).
+
+---
+
+## Additional Engine & Desktop Hardening (Completed)
+
+- [x] **Pre-flight installation checklist (`scripts/checklist.sh`, `install.sh`, `Makefile`):** Read-only pre-flight audit (`make checklist` / `./scripts/checklist.sh`) and automatic gate in `install.sh` that aborts on blockers and provides `[y/N/p]` dry-run plan preview before prompting for `sudo` or modifying the system.
+- [x] **Package drift & backup hygiene (`lib/drift.sh`, `modules/dotfiles.sh`):** Added `arch-postinstall drift` (`--json`, `--export`) / `make drift` for detecting undeclared native/AUR packages, plus `prune_dotfile_backups()` / `make clean-backups` retaining the newest 3 `~/.config-backup-*` snapshots.
+- [x] **Flatpak & desktop runtime hardening (`modules/flatpak.sh`, `scripts/check/packages.sh`, `scripts/check/desktop.sh`, `dotfiles/hypr/scripts/power_profile.sh`):** Hardened Flatpak execution with `run_logged`, `FLATPAK_SCOPE`, `configure_flatpak_overrides`, Flathub checks, `flatpak` fix-command allowlisting, `nwg-displays`, `powerprofilesctl` UI switcher, and `playerctl -a pause` on sleep.
+- [x] **Out-of-tree runtime caches (`~/.cache/hypr/hyprpaper-state.conf`, `~/.cache/arch-theme/`):** Theme switching and WonderWall wallpaper persistence write active outputs outside `dotfiles/` (with Rofi `-theme-str` overrides and relative `globinclude runtime-theme*.conf` in `dotfiles/kitty/kitty.conf` + `.gitignore` rules) so runtime state never dirties Git.
+- [x] **Expanded static checks (`Makefile` `lint`):** Validates `bash -n`, `tests/lint_check_slots.sh`, YAML (`yq`), JSON (`jq`), Lua (`luac -p`), Rofi themes (`rofi -dump-theme`), and Kitty config (`kitty +runpy`).
 
 ---
 

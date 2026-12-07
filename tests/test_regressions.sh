@@ -1076,6 +1076,36 @@ EOF
     else
         fail "power_profile.sh JSON output and hypridle media pause configured"
     fi
+
+    # 9. Pre-flight checklist passes on clean inputs, detects blockers, and hooks into install.sh
+    touch "${TMP_DIR}/arch-release" "${TMP_DIR}/db.lck"
+    mkdir -p "${TMP_DIR}/cl_home/.config"
+    cl_ok_out="$(HOME="${TMP_DIR}/cl_home" ARCH_RELEASE_FILE="${TMP_DIR}/arch-release" CHECKLIST_DISK_PATH="${ROOT_DIR}" \
+        bash "${ROOT_DIR}/scripts/checklist.sh" --mode dotfiles --profile hyprland 2>&1 || true)"
+    if grep -q "Pre-Flight Checklist" <<< "${cl_ok_out}" && \
+       grep -q "Dotfiles impact" <<< "${cl_ok_out}" && \
+       grep -q "0 blockers" <<< "${cl_ok_out}"; then
+        ok
+    else
+        fail "scripts/checklist.sh passes cleanly in dotfiles mode"
+    fi
+
+    cl_block_rc=0
+    cl_block_out="$(HOME="${TMP_DIR}/cl_home" ARCH_RELEASE_FILE="${TMP_DIR}/arch-release" \
+        PACMAN_DB_LOCK="${TMP_DIR}/db.lck" CHECKLIST_SKIP_NET=true CHECKLIST_DISK_PATH="${ROOT_DIR}" \
+        bash "${ROOT_DIR}/scripts/checklist.sh" --mode full --profile hyprland 2>&1)" || cl_block_rc=$?
+    if [[ ${cl_block_rc} -ne 0 ]] && grep -q "Pacman DB lock" <<< "${cl_block_out}"; then
+        ok
+    else
+        fail "scripts/checklist.sh aborts non-zero when a pacman DB lock blocker exists"
+    fi
+
+    if grep -q 'run_preflight_checklist' "${ROOT_DIR}/install.sh" && \
+       grep -q '\[y/N/p\]' "${ROOT_DIR}/install.sh"; then
+        ok
+    else
+        fail "install.sh runs run_preflight_checklist and offers [y/N/p] preview confirm prompt"
+    fi
 }
 
 

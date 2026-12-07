@@ -4,6 +4,18 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-07]
+
+### Added
+- `scripts/checklist.sh`, `Makefile`, `README.md`:
+  - Added read-only pre-flight checklist (`run_preflight_checklist`, `./scripts/checklist.sh`, and `make checklist`) checking Arch OS, non-root/sudo readiness, internet reachability, `/var/lib/pacman/db.lck`, free disk space, required CLI tools (`yq`, `git`, `curl`, `jq`), storage/GPU environment, YAML config validity, target values, and `~/.config/` dotfile backup impact.
+- `tests/test_regressions.sh`:
+  - Added 3 regression checks verifying clean `dotfiles` checklist execution, non-zero abort on a pacman DB lock blocker, and `install.sh` checklist/`[y/N/p]` integration.
+
+### Changed
+- `install.sh`:
+  - Wired `run_preflight_checklist` before `require_root` so blockers halt setup before privileged steps, and updated `confirm_install` to offer `Proceed? [y/N/p]` with inline dry-run plan preview (`show_execution_plan`).
+
 ## [2026-12-03]
 
 ### Added

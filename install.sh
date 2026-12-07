@@ -19,6 +19,7 @@ source "${SCRIPT_DIR}/modules/dotfiles.sh"
 source "${SCRIPT_DIR}/modules/system.sh"
 source "${SCRIPT_DIR}/modules/btrfs.sh"
 source "${SCRIPT_DIR}/modules/flatpak.sh"
+source "${SCRIPT_DIR}/scripts/checklist.sh"
 
 # Load profiles (plugin-based)
 if [[ -d "${SCRIPT_DIR}/profiles" ]]; then
@@ -167,11 +168,18 @@ confirm_install() {
     fi
 
     echo ""
-    read -rp "  Proceed? [y/N]: " yn
-    case "${yn}" in
-        [Yy]*) ;;
-        *) echo "Aborted."; exit 0 ;;
-    esac
+    while true; do
+        read -rp "  Proceed? [y/N/p] (y=yes, p=preview plan, N=abort): " yn
+        case "${yn}" in
+            [Yy]*) break ;;
+            [Pp]*)
+                echo ""
+                show_execution_plan || true
+                echo ""
+                ;;
+            *) echo "Aborted."; exit 0 ;;
+        esac
+    done
 }
 
 # ── Dry-run: delegate to the planner ───────────
@@ -218,8 +226,12 @@ main() {
         exit $?
     fi
 
-    require_root
+    if ! run_preflight_checklist "${MODE}" "${PROFILE}"; then
+        exit 1
+    fi
+
     confirm_install
+    require_root
 
     log_step "Starting '${MODE}' installation (profile: ${PROFILE})"
 
