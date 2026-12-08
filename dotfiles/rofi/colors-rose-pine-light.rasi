@@ -1,19 +1,26 @@
+/* Rofi Rosé Pine Dawn (Light) */
 * {
-    background:     rgba(250, 244, 237, 0.85);
-    background-alt: rgba(242, 233, 225, 0.85);
-    selected:       #d7827e;
-    foreground:     #575279;
-    foreground-dim: #797593;
-    accent:         #d7827e;
-    border:         rgba(215, 130, 126, 0.4);
+    background:     rgba(250, 244, 237, 0.92);
+    background-alt: rgba(242, 233, 225, 0.95);
+    selected:       #8c4a46;
+    foreground:     #3d395c;
+    foreground-dim: #524d70;
+    accent:         #8c4a46;
+    border:         rgba(140, 74, 70, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(215, 130, 126, 0.10);
-    bg-card:      rgba(250, 244, 237, 0.70);
+    bg-sel:  rgba(140, 74, 70, 0.14);
+    border-glass: rgba(87, 82, 121, 0.14);
+    bg-hover:     rgba(140, 74, 70, 0.12);
+    bg-card:      rgba(250, 244, 237, 0.92);
+
+    cyan:    #1f6b7a;
+    purple:  #674d84;
+    green:   #235e75;
+    red:     #8c3852;
+    orange:  #8c5008;
 }

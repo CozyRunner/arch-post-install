@@ -47,11 +47,22 @@ ensure_daemon() {
 
 case "${1:-status}" in
     --tooltip|status)
+        _mode="$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_mode" 2>/dev/null || echo "dark")"
+        if [[ "${_mode}" == "light" ]]; then
+            _c_accent="#4338ca"
+            _c_muted="#475569"
+            _c_err="#b91c1c"
+        else
+            _c_accent="#818cf8"
+            _c_muted="#94a3b8"
+            _c_err="#f87171"
+        fi
+
         if ! command -v "$CLIPSE_CMD" &>/dev/null && [[ ! -x "$CLIPSE_CMD" ]]; then
             jq -nc \
                 --arg text "󰅍" \
                 --arg alt "Disabled" \
-                --arg tooltip "<span weight='bold' foreground='#f87171'>󰅍 Clipboard History (Clipse)</span>\n<span foreground='#94a3b8'>Clipse is not installed or not in PATH.</span>\n<small>Install via: <i>sudo pacman -S clipse</i></small>" \
+                --arg tooltip "<span weight='bold' foreground='${_c_err}'>󰅍 Clipboard History (Clipse)</span>\n<span foreground='${_c_muted}'>Clipse is not installed or not in PATH.</span>\n<small>Install via: <i>sudo pacman -S clipse</i></small>" \
                 --arg class "disabled" \
                 '{text: $text, alt: $alt, tooltip: $tooltip, class: $class}'
             exit 0
@@ -67,7 +78,7 @@ case "${1:-status}" in
         if [[ "$count" -eq 0 || -z "$count" ]]; then
             alt_text="Empty"
             css_class="empty"
-            tooltip_msg="<span weight='bold' size='110%' foreground='#818cf8'>󰅍 Clipboard History</span>  <small foreground='#94a3b8'>(Clipse)</small>\n<span foreground='#94a3b8'><i>Status: Clipboard history is empty</i></span>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear History"
+            tooltip_msg="<span weight='bold' size='110%' foreground='${_c_accent}'>󰅍 Clipboard History</span>  <small foreground='${_c_muted}'>(Clipse)</small>\n<span foreground='${_c_muted}'><i>Status: Clipboard history is empty</i></span>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear History"
         else
             item_label="items"
             [[ "$count" -eq 1 ]] && item_label="item"
@@ -75,15 +86,15 @@ case "${1:-status}" in
             css_class="active"
 
             # Extract and format up to 3 recent snippets with @html escaping and line collapsing
-            snippets=$(jq -r '
+            snippets=$(jq -r --arg accent "${_c_accent}" '
                 .clipboardHistory[:3] | to_entries[] |
-                "  <span foreground=\"#818cf8\">\(.key + 1).</span> <i>\(.value.value // "" | gsub("[\\r\\n\\t]+"; " ") | gsub("^\\s+|\\s+$"; "") | if length > 45 then .[:45] + "…" else . end | @html)</i>"
+                "  <span foreground=\"\($accent)\">\(.key + 1).</span> <i>\(.value.value // "" | gsub("[\\r\\n\\t]+"; " ") | gsub("^\\s+|\\s+$"; "") | if length > 45 then .[:45] + "…" else . end | @html)</i>"
             ' "$HISTORY_FILE" 2>/dev/null || true)
 
             if [[ -n "$snippets" ]]; then
-                tooltip_msg="<span weight='bold' size='110%' foreground='#818cf8'>󰅍 Clipboard History</span>  <small foreground='#94a3b8'>(${count} ${item_label})</small>\n\n<b>Recent Clips:</b>\n${snippets}\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear All History"
+                tooltip_msg="<span weight='bold' size='110%' foreground='${_c_accent}'>󰅍 Clipboard History</span>  <small foreground='${_c_muted}'>(${count} ${item_label})</small>\n\n<b>Recent Clips:</b>\n${snippets}\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear All History"
             else
-                tooltip_msg="<span weight='bold' size='110%' foreground='#818cf8'>󰅍 Clipboard History</span>  <small foreground='#94a3b8'>(${count} ${item_label})</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear All History"
+                tooltip_msg="<span weight='bold' size='110%' foreground='${_c_accent}'>󰅍 Clipboard History</span>  <small foreground='${_c_muted}'>(${count} ${item_label})</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Clipboard Manager\n  󰍿 <b>Middle Click:</b> Quick Actions Menu\n  󰍾 <b>Right Click:</b> Clear All History"
             fi
         fi
 

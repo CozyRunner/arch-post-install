@@ -1,12 +1,19 @@
 /* Waybar Colors — Tokyo Night Day (Light) */
-@define-color bg-bar rgba(225, 226, 231, 0.85);
-@define-color bg-module rgba(200, 211, 245, 0.9);
-@define-color accent-blue #2e7de9;
-@define-color accent-purple #9854f6;
-@define-color accent-green #587539;
-@define-color accent-red #f52a65;
-@define-color accent-orange #b15c00;
-@define-color foreground #3760bf;
+@define-color bg-bar rgba(225, 226, 231, 0.90);
+@define-color bg-module rgba(200, 211, 245, 0.94);
+@define-color bg-hover rgba(24, 88, 181, 0.08);
+@define-color bg-active rgba(24, 88, 181, 0.10);
+@define-color border-glass rgba(34, 62, 130, 0.14);
+@define-color border-glow rgba(24, 88, 181, 0.30);
+
+@define-color accent-blue #144999;
+@define-color accent-cyan #00516e;
+@define-color accent-purple #6b29cc;
+@define-color accent-green #3c5722;
+@define-color accent-red #b31243;
+@define-color accent-orange #8f4600;
+@define-color foreground #223e82;
+@define-color foreground-dim #394f8a;
 
 @define-color base #e1e2e7;
 @define-color mantle #c8d3f5;
@@ -14,11 +21,11 @@
 @define-color surface0 #d0d5e6;
 @define-color surface1 #a8aecb;
 @define-color overlay0 #b4b5b9;
-@define-color text #3760bf;
-@define-color subtext0 #6172b0;
-@define-color blue #2e7de9;
-@define-color mauve #9854f6;
-@define-color red #f52a65;
-@define-color green #587539;
-@define-color yellow #8c6c3e;
-@define-color peach #b15c00;
+@define-color text #223e82;
+@define-color subtext0 #394f8a;
+@define-color blue #1858b5;
+@define-color mauve #6b29cc;
+@define-color red #b31243;
+@define-color green #3c5722;
+@define-color yellow #6e5227;
+@define-color peach #8f4600;

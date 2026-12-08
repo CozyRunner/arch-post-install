@@ -1,11 +1,12 @@
+/* Rofi Default Light Colors */
 * {
-    background:     rgba(239, 241, 245, 0.8);
-    background-alt: rgba(204, 208, 218, 0.8);
-    selected:       #1e66f5;
-    foreground:     #4c4f69;
-    foreground-dim: #9ca0b0;
-    accent:         #1e66f5;
-    border:         rgba(30, 102, 245, 0.4);
+    background:     rgba(242, 244, 248, 0.92);
+    background-alt: rgba(224, 228, 238, 0.95);
+    selected:       #0052a8;
+    foreground:     #18181b;
+    foreground-dim: #3f3f46;
+    accent:         #0052a8;
+    border:         rgba(0, 82, 168, 0.35);
 
     /* Compatibility aliases */
     bg:      @background;
@@ -13,9 +14,14 @@
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    accent:  @selected;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(30, 102, 245, 0.10);
-    bg-card:      rgba(239, 241, 245, 0.70);
+    bg-sel:  rgba(0, 82, 168, 0.14);
+    border-glass: rgba(15, 23, 42, 0.12);
+    bg-hover:     rgba(0, 82, 168, 0.12);
+    bg-card:      rgba(242, 244, 248, 0.92);
+
+    cyan:    #0e677a;
+    purple:  #623896;
+    green:   #006428;
+    red:     #b32418;
+    orange:  #8f4400;
 }

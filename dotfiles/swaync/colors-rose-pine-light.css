@@ -1,23 +1,22 @@
 /* SwayNC Colors — Rosé Pine Dawn (Light) */
-@define-color cc-bg             rgba(250, 244, 237, 0.88);
-@define-color notif-bg          rgba(242, 233, 225, 0.90);
-@define-color notif-border      rgba(87, 82, 121, 0.10);
-@define-color border-top-glow   rgba(255, 255, 255, 0.80);
-@define-color card-bg           rgba(223, 218, 217, 0.50);
-@define-color widget-bg         rgba(223, 218, 217, 0.60);
-@define-color widget-hover-bg   rgba(86, 148, 159, 0.15);
-@define-color slider-trough     rgba(223, 218, 217, 0.80);
-@define-color red-subtle-bg     rgba(180, 99, 122, 0.12);
-@define-color red-subtle-border rgba(180, 99, 122, 0.25);
-@define-color shadow-color      rgba(0, 0, 0, 0.12);
+@define-color cc-bg             rgba(250, 244, 237, 0.92);
+@define-color notif-bg          rgba(242, 233, 225, 0.95);
+@define-color notif-border      rgba(87, 82, 121, 0.14);
+@define-color border-top-glow   rgba(255, 255, 255, 0.85);
+@define-color card-bg           rgba(223, 218, 217, 0.55);
+@define-color widget-bg         rgba(223, 218, 217, 0.65);
+@define-color widget-hover-bg   rgba(39, 101, 115, 0.15);
+@define-color slider-trough     rgba(206, 202, 214, 0.85);
+@define-color red-subtle-bg     rgba(140, 56, 82, 0.12);
+@define-color red-subtle-border rgba(140, 56, 82, 0.28);
+@define-color shadow-color      rgba(61, 57, 92, 0.14);
 
-@define-color text-color        #575279;
-@define-color text-muted        rgba(121, 117, 147, 0.65);
+@define-color text-color        #3d395c;
+@define-color text-muted        #524d70;
 
-@define-color accent-blue       #56949f;
-@define-color accent-cyan       #d7827e;
-@define-color accent-purple     #907aa9;
-@define-color accent-green      #286983;
-@define-color accent-red        #b4637a;
-@define-color accent-orange     #ea9d34;
-
+@define-color accent-blue       #276573;
+@define-color accent-cyan       #1f6b7a;
+@define-color accent-purple     #674d84;
+@define-color accent-green      #235e75;
+@define-color accent-red        #8c3852;
+@define-color accent-orange     #8c5008;

@@ -313,6 +313,16 @@ status_awake() {
 }
 
 waybar_output() {
+    local _mode _c_accent _c_muted
+    _mode="$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_mode" 2>/dev/null || echo "dark")"
+    if [[ "${_mode}" == "light" ]]; then
+        _c_accent="#4338ca"
+        _c_muted="#475569"
+    else
+        _c_accent="#818cf8"
+        _c_muted="#94a3b8"
+    fi
+
     if is_active; then
         local end_epoch
         end_epoch=$(jq -r '.end_epoch // 0' "$META_FILE" 2>/dev/null || echo 0)
@@ -325,7 +335,7 @@ waybar_output() {
         local remaining_human
         remaining_human=$(format_time_remaining "$remaining_sec")
 
-        local tooltip="<span weight='bold' size='110%' foreground='#818cf8'>󰅶 Keep Awake (Active)</span>\n<b>Expires:</b> ${end_time_human} (${remaining_human} remaining)\n<small foreground='#94a3b8'>System sleep is blocked. Display will turn off normally.</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Duration Menu\n  󰍾 <b>Right Click:</b> Disable / Allow Sleep"
+        local tooltip="<span weight='bold' size='110%' foreground='${_c_accent}'>󰅶 Keep Awake (Active)</span>\n<b>Expires:</b> ${end_time_human} (${remaining_human} remaining)\n<small foreground='${_c_muted}'>System sleep is blocked. Display will turn off normally.</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Duration Menu\n  󰍾 <b>Right Click:</b> Disable / Allow Sleep"
 
         jq -nc \
             --arg text "󰅶 ${remaining_human}" \
@@ -334,7 +344,7 @@ waybar_output() {
             --arg class "active" \
             '{text: $text, alt: $alt, tooltip: $tooltip, class: $class}'
     else
-        local tooltip="<span weight='bold' size='110%' foreground='#94a3b8'>󰒲 Keep Awake (Inactive)</span>\n<small foreground='#94a3b8'>System sleep follows normal power settings.</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Duration Menu\n  󰍾 <b>Right Click:</b> Quick 1h Keep Awake"
+        local tooltip="<span weight='bold' size='110%' foreground='${_c_muted}'>󰒲 Keep Awake (Inactive)</span>\n<small foreground='${_c_muted}'>System sleep follows normal power settings.</small>\n\n<b>Actions:</b>\n  󰍽 <b>Left Click:</b> Open Duration Menu\n  󰍾 <b>Right Click:</b> Quick 1h Keep Awake"
 
         jq -nc \
             --arg text "󰒲" \

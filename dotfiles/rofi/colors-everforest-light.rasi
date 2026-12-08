@@ -1,19 +1,26 @@
+/* Rofi Everforest (Light) */
 * {
-    background:     rgba(253, 246, 227, 0.85);
-    background-alt: rgba(239, 235, 212, 0.85);
-    selected:       #8da101;
-    foreground:     #5c6a72;
-    foreground-dim: #939f91;
-    accent:         #8da101;
-    border:         rgba(141, 161, 1, 0.4);
+    background:     rgba(253, 246, 227, 0.92);
+    background-alt: rgba(239, 235, 212, 0.95);
+    selected:       #516400;
+    foreground:     #374247;
+    foreground-dim: #4c585f;
+    accent:         #516400;
+    border:         rgba(81, 100, 0, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(141, 161, 1, 0.10);
-    bg-card:      rgba(253, 246, 227, 0.70);
+    bg-sel:  rgba(81, 100, 0, 0.14);
+    border-glass: rgba(55, 66, 71, 0.14);
+    bg-hover:     rgba(81, 100, 0, 0.12);
+    bg-card:      rgba(253, 246, 227, 0.92);
+
+    cyan:    #1c6d63;
+    purple:  #993579;
+    green:   #516400;
+    red:     #b82623;
+    orange:  #a34700;
 }

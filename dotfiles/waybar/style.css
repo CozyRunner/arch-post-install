@@ -328,9 +328,9 @@ window#waybar {
 }
 
 #custom-power:hover {
-    color: white;
-    background: rgba(248, 113, 113, 0.20);
-    box-shadow: 0 0 12px rgba(248, 113, 113, 0.30);
+    color: @accent-red;
+    background: rgba(220, 38, 38, 0.16);
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.25);
 }
 
 /* ── Tooltips ───────────────────────────────────────────────── */

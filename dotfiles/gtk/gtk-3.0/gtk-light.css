@@ -3,11 +3,11 @@
 
 /* ── Headerbar ── */
 headerbar {
-    background-color: rgba(255, 255, 255, 0.70);
+    background-color: rgba(255, 255, 255, 0.90);
     background-image: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.60) 0%,
-        rgba(243, 244, 246, 0.40) 100%
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(243, 244, 246, 0.82) 100%
     );
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
     box-shadow:
@@ -33,14 +33,14 @@ headerbar button {
 }
 
 headerbar button:hover {
-    background-color: rgba(99, 102, 241, 0.12);
-    border-color: rgba(99, 102, 241, 0.30);
-    color: #6366f1;
+    background-color: rgba(67, 56, 202, 0.14);
+    border-color: rgba(67, 56, 202, 0.35);
+    color: #4338ca;
 }
 
 /* ── Window decoration ── */
 window {
-    background-color: rgba(255, 255, 255, 0.85);
+    background-color: rgba(255, 255, 255, 0.92);
     color: #1e1b4b;
 }
 
@@ -48,20 +48,20 @@ window {
 .sidebar,
 .sidebar-item,
 placessidebar {
-    background-color: rgba(243, 244, 246, 0.75);
-    border-right: 1px solid rgba(0, 0, 0, 0.06);
+    background-color: rgba(243, 244, 246, 0.90);
+    border-right: 1px solid rgba(30, 27, 75, 0.10);
     color: #1e1b4b;
 }
 
 .sidebar row:hover,
 placessidebar row:hover {
-    background-color: rgba(99, 102, 241, 0.08);
+    background-color: rgba(67, 56, 202, 0.10);
 }
 
 .sidebar row:selected,
 placessidebar row:selected {
-    background-color: rgba(99, 102, 241, 0.15);
-    color: #6366f1;
+    background-color: rgba(67, 56, 202, 0.16);
+    color: #3730a3;
 }
 
 /* ── Popovers ── */

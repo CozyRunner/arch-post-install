@@ -15,7 +15,7 @@
 # tracked files under dotfiles/, keeping the git working tree clean.
 #
 # Components synced:
-#   swaync, waybar, rofi, kitty, alacritty, hyprland, hyprlock
+#   swaync, waybar, rofi, kitty, alacritty, hyprland, hyprlock, ohmyposh, fish
 
 set -euo pipefail
 
@@ -40,6 +40,8 @@ ROFI_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/rofi" "rofi")"
 KITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/kitty" "kitty")"
 ALACRITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/alacritty" "alacritty")"
 HYPR_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/hypr" "hypr")"
+OHMYPOSH_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/ohmyposh" "ohmyposh")"
+FISH_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/fish" "fish")"
 THEME_PRESETS="$HYPR_DIR/themes/presets"
 
 THEME_CACHE_DIR="${THEME_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme}"
@@ -83,6 +85,24 @@ build_gtk_cache_style() {
 
 # ── Component sync functions ─────────────────────────────────
 
+# Launch a Wayland GUI daemon detached from the caller's session/tty
+_launch_wayland_bg() {
+    local bin="$1"
+    shift
+    if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+        local sock
+        sock=$(ls /run/user/"$(id -u)"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 || true)
+        [[ -n "$sock" ]] && export WAYLAND_DISPLAY="$(basename "$sock")"
+    fi
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if command -v setsid &>/dev/null; then
+            setsid -f "$bin" "$@" >/dev/null 2>&1 </dev/null || true
+        else
+            nohup "$bin" "$@" >/dev/null 2>&1 </dev/null &
+        fi
+    fi
+}
+
 sync_swaync() {
     echo "SwayNC:"
     local src
@@ -93,7 +113,13 @@ sync_swaync() {
         echo "  ✗ swaync-style.css — no matching file found"
     fi
     if pgrep -x swaync >/dev/null 2>&1; then
-        swaync-client -rs 2>/dev/null || swaync-client -R 2>/dev/null || true
+        if pgrep -xa swaync 2>/dev/null | grep -q "swaync-style\.css"; then
+            swaync-client -rs 2>/dev/null || swaync-client -R 2>/dev/null || true
+        else
+            pkill -x swaync 2>/dev/null || true
+            sleep 0.2
+            _launch_wayland_bg swaync -s "$THEME_CACHE_DIR/swaync-style.css"
+        fi
     fi
 }
 
@@ -106,7 +132,15 @@ sync_waybar() {
     else
         echo "  ✗ waybar-style.css — no matching file found"
     fi
-    pkill -SIGUSR2 waybar 2>/dev/null || true
+    if pgrep -x waybar >/dev/null 2>&1; then
+        if pgrep -xa waybar 2>/dev/null | grep -q "waybar-style\.css"; then
+            pkill -SIGUSR2 waybar 2>/dev/null || true
+        else
+            pkill -x waybar 2>/dev/null || true
+            sleep 0.2
+            _launch_wayland_bg waybar -s "$THEME_CACHE_DIR/waybar-style.css"
+        fi
+    fi
 }
 
 sync_rofi() {
@@ -191,6 +225,41 @@ sync_hyprlock() {
     fi
 }
 
+sync_ohmyposh() {
+    echo "Oh My Posh:"
+    ensure_cache_dir
+    local src="theme.json"
+    if [[ "$MODE" == "light" && -f "$OHMYPOSH_DIR/latte.omp.json" ]]; then
+        src="latte.omp.json"
+    fi
+    if [[ -f "$OHMYPOSH_DIR/$src" ]]; then
+        cp "$OHMYPOSH_DIR/$src" "$THEME_CACHE_DIR/ohmyposh.omp.json"
+        echo "  ✓ ohmyposh.omp.json ← $src"
+    else
+        echo "  ✗ ohmyposh.omp.json — no matching file found"
+    fi
+}
+
+sync_fish() {
+    echo "Fish:"
+    ensure_cache_dir
+    local src="${MODE}.fish"
+    if [[ "$MODE" == "light" && "$SCHEME" == "catppuccin" && -f "$FISH_DIR/themes/catppuccin_latte.fish" ]]; then
+        src="catppuccin_latte.fish"
+    elif [[ "$MODE" == "dark" && "$SCHEME" == "catppuccin" && -f "$FISH_DIR/themes/catppuccin_mocha.fish" ]]; then
+        src="catppuccin_mocha.fish"
+    fi
+    if [[ -f "$FISH_DIR/themes/$src" ]]; then
+        cp "$FISH_DIR/themes/$src" "$THEME_CACHE_DIR/fish-theme.fish"
+        if [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/fish" ]] && command -v fish &>/dev/null; then
+            sed 's/^set -g /set -U /' "$FISH_DIR/themes/$src" | fish 2>/dev/null || true
+        fi
+        echo "  ✓ fish-theme.fish ← themes/$src"
+    else
+        echo "  ✗ fish-theme.fish — no matching file found"
+    fi
+}
+
 init_cache_if_missing() {
     ensure_cache_dir
     [[ -s "$THEME_CACHE_DIR/swaync-style.css" ]]     || sync_swaync >/dev/null
@@ -200,6 +269,8 @@ init_cache_if_missing() {
     [[ -s "$THEME_CACHE_DIR/alacritty-theme.toml" ]] || sync_alacritty >/dev/null
     [[ -s "$THEME_CACHE_DIR/theme.lua" ]]            || sync_hyprland >/dev/null
     [[ -s "$THEME_CACHE_DIR/hyprlock-colors.conf" ]] || sync_hyprlock >/dev/null
+    [[ -s "$THEME_CACHE_DIR/ohmyposh.omp.json" ]]    || sync_ohmyposh >/dev/null
+    [[ -s "$THEME_CACHE_DIR/fish-theme.fish" ]]      || sync_fish >/dev/null
 }
 
 # ── Validate: check that all color files exist for current scheme ──
@@ -243,7 +314,7 @@ do_status() {
     echo "  Cache  : $THEME_CACHE_DIR"
     echo ""
     local f
-    for f in theme.lua hyprlock-colors.conf rofi-colors.rasi waybar-style.css swaync-style.css kitty-theme.conf alacritty-theme.toml; do
+    for f in theme.lua hyprlock-colors.conf rofi-colors.rasi waybar-style.css swaync-style.css kitty-theme.conf alacritty-theme.toml ohmyposh.omp.json fish-theme.fish; do
         if [[ -f "$THEME_CACHE_DIR/$f" ]]; then
             echo "  ✓ $f"
         else
@@ -263,6 +334,8 @@ sync_all() {
     sync_alacritty
     sync_hyprland
     sync_hyprlock
+    sync_ohmyposh
+    sync_fish
     echo "────────────────────────────────────────────"
     echo "✓ Theme sync complete"
 }
@@ -298,12 +371,22 @@ case "${1:-}" in
             alacritty)  sync_alacritty ;;
             hyprland)   sync_hyprland ;;
             hyprlock)   sync_hyprlock ;;
+            ohmyposh)   sync_ohmyposh ;;
+            fish)       sync_fish ;;
             *)
                 echo "Unknown component: $COMPONENT" >&2
-                echo "Available: swaync, waybar, rofi, kitty, alacritty, hyprland, hyprlock" >&2
+                echo "Available: swaync, waybar, rofi, kitty, alacritty, hyprland, hyprlock, ohmyposh, fish" >&2
                 exit 1
                 ;;
         esac
+        echo "────────────────────────────────────────────"
+        echo "✓ Done"
+        ;;
+    --swaync|--waybar|--rofi|--kitty|--alacritty|--hyprland|--hyprlock|--ohmyposh|--fish)
+        COMPONENT="${1#--}"
+        echo "Syncing $COMPONENT to: ${SCHEME} (${MODE})"
+        echo "────────────────────────────────────────────"
+        "sync_${COMPONENT}"
         echo "────────────────────────────────────────────"
         echo "✓ Done"
         ;;
@@ -311,7 +394,7 @@ case "${1:-}" in
         sync_all
         ;;
     *)
-        echo "Usage: $(basename "$0") [--init|--status|--validate|--component <name>|--all]" >&2
+        echo "Usage: $(basename "$0") [--init|--status|--validate|--component <name>|--<component>|--all]" >&2
         exit 1
         ;;
 esac

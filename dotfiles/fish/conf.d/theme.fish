@@ -1,26 +1,49 @@
-# Base colors
-set -U fish_color_normal '#d3dae3'
-set -U fish_color_command '#71f79f'
-set -U fish_color_quote '#fdbc4b'
-set -U fish_color_redirection '#7fbfff'
-set -U fish_color_end '#8b9199'
-set -U fish_color_error '#ff6b6b'
-set -U fish_color_param '#d3dae3'
-set -U fish_color_comment '#8b9199'
+# Dynamically apply Light or Dark Fish command/syntax colors and sync on theme toggle
+function _arch_apply_fish_theme --on-event fish_prompt
+    set -l cache_root "$XDG_CACHE_HOME"
+    if test -z "$cache_root"
+        set cache_root "$HOME/.cache"
+    end
 
-# UI states
-set -U fish_color_match --background='#7fbfff'
-set -U fish_color_selection '#1a1c20' --bold --background='#fdbc4b'
-set -U fish_color_search_match '#1a1c20' --background='#fdbc4b'
-set -U fish_color_history_current --bold
-set -U fish_color_operator '#0088a8'
-set -U fish_color_escape '#0088a8'
-set -U fish_color_autosuggestion '#8b9199'
+    set -l mode_file "$cache_root/theme_mode"
+    set -l mode "dark"
+    if test -f "$mode_file"
+        set -l raw (string trim -- (command cat "$mode_file" 2>/dev/null))
+        if test "$raw" = "light" -o "$raw" = "dark"
+            set mode "$raw"
+        end
+    else if type -q gsettings
+        set -l cs (gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)
+        if string match -q "*prefer-light*" -- "$cs"
+            set mode "light"
+        end
+    end
 
-# Prompt
-set -U fish_prompt_color_logo cyan
-set -U fish_prompt_color_time purple
-set -U fish_prompt_color_user green
-set -U fish_prompt_color_cwd normal
-set -U fish_prompt_color_git magenta
-set -U fish_prompt_color_symbol yellow
+    set -l scheme ""
+    if test -f "$cache_root/theme_scheme"
+        set scheme (string trim -- (command cat "$cache_root/theme_scheme" 2>/dev/null))
+    end
+
+    set -l state_key "$mode:$scheme"
+    if test "$state_key" = "$_arch_fish_theme_state"
+        return
+    end
+    set -g _arch_fish_theme_state "$state_key"
+
+    set -l fish_dir (path dirname (path dirname (status --current-filename)))
+    if test "$mode" = "light"
+        if test "$scheme" = "catppuccin" -a -f "$fish_dir/themes/catppuccin_latte.fish"
+            source "$fish_dir/themes/catppuccin_latte.fish"
+        else if test -f "$fish_dir/themes/light.fish"
+            source "$fish_dir/themes/light.fish"
+        end
+    else
+        if test "$scheme" = "catppuccin" -a -f "$fish_dir/themes/catppuccin_mocha.fish"
+            source "$fish_dir/themes/catppuccin_mocha.fish"
+        else if test -f "$fish_dir/themes/dark.fish"
+            source "$fish_dir/themes/dark.fish"
+        end
+    end
+end
+
+_arch_apply_fish_theme

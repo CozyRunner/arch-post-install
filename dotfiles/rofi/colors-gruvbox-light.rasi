@@ -1,19 +1,26 @@
+/* Rofi Gruvbox (Light) */
 * {
-    background:     rgba(251, 241, 199, 0.85);
-    background-alt: rgba(235, 219, 178, 0.85);
-    selected:       #b57614;
-    foreground:     #3c3836;
-    foreground-dim: #928374;
-    accent:         #b57614;
-    border:         rgba(181, 118, 20, 0.4);
+    background:     rgba(251, 241, 199, 0.92);
+    background-alt: rgba(235, 219, 178, 0.95);
+    selected:       #8f5b0e;
+    foreground:     #282828;
+    foreground-dim: #47423e;
+    accent:         #8f5b0e;
+    border:         rgba(143, 91, 14, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(181, 118, 20, 0.10);
-    bg-card:      rgba(251, 241, 199, 0.70);
+    bg-sel:  rgba(143, 91, 14, 0.14);
+    border-glass: rgba(60, 56, 54, 0.14);
+    bg-hover:     rgba(143, 91, 14, 0.12);
+    bg-card:      rgba(251, 241, 199, 0.92);
+
+    cyan:    #1d6354;
+    purple:  #7c3461;
+    green:   #575405;
+    red:     #9d0006;
+    orange:  #9d3403;
 }

@@ -1,33 +1,33 @@
 /* ============================================================
    Waybar Glassmorphism Light — "Lumina Light"
-   White frost glass with periwinkle/pink accents
+   Frosted white glass with high-contrast periwinkle/indigo accents
    ============================================================ */
 
 /* Core bar surface */
-@define-color bg-bar         rgba(255, 255, 255, 0.50);
-@define-color bg-module      rgba(248, 250, 252, 0.55);
-@define-color bg-hover       rgba(99, 102, 241, 0.10);
-@define-color bg-active      rgba(244, 114, 182, 0.08);
+@define-color bg-bar         rgba(255, 255, 255, 0.88);
+@define-color bg-module      rgba(248, 250, 252, 0.92);
+@define-color bg-hover       rgba(67, 56, 202, 0.08);
+@define-color bg-active      rgba(67, 56, 202, 0.10);
 
 /* Glass border */
-@define-color border-glass   rgba(0, 0, 0, 0.07);
-@define-color border-glow    rgba(99, 102, 241, 0.30);
+@define-color border-glass   rgba(30, 27, 75, 0.12);
+@define-color border-glow    rgba(67, 56, 202, 0.30);
 
 /* Text */
 @define-color foreground     #1e1b4b;
-@define-color foreground-dim rgba(30, 27, 75, 0.50);
+@define-color foreground-dim #3b376b;
 
-/* Accent palette — Periwinkle/Pink/Violet */
-@define-color accent-blue    #6366f1;
-@define-color accent-cyan    #22d3ee;
-@define-color accent-purple  #a855f7;
-@define-color accent-green   #16a34a;
-@define-color accent-red     #dc2626;
-@define-color accent-orange  #ea580c;
+/* Accent palette — High-contrast Indigo/Cyan/Violet */
+@define-color accent-blue    #4338ca;
+@define-color accent-cyan    #0b5e75;
+@define-color accent-purple  #7e22ce;
+@define-color accent-green   #146c33;
+@define-color accent-red     #b91c1c;
+@define-color accent-orange  #9a4607;
 
 /* Extended surface tokens */
-@define-color base    rgba(255, 255, 255, 0.75);
-@define-color mantle  rgba(243, 244, 246, 0.85);
-@define-color crust   rgba(229, 231, 235, 0.90);
+@define-color base    rgba(255, 255, 255, 0.90);
+@define-color mantle  rgba(243, 244, 246, 0.92);
+@define-color crust   rgba(229, 231, 235, 0.95);
 @define-color text    #1e1b4b;
-@define-color subtext0 rgba(30, 27, 75, 0.50);
+@define-color subtext0 #3b376b;

@@ -1,12 +1,19 @@
 /* Waybar Colors — Rosé Pine Dawn (Light) */
-@define-color bg-bar rgba(250, 244, 237, 0.85);
-@define-color bg-module rgba(242, 233, 225, 0.9);
-@define-color accent-blue #56949f;
-@define-color accent-purple #907aa9;
-@define-color accent-green #286983;
-@define-color accent-red #b4637a;
-@define-color accent-orange #ea9d34;
-@define-color foreground #575279;
+@define-color bg-bar rgba(250, 244, 237, 0.90);
+@define-color bg-module rgba(242, 233, 225, 0.94);
+@define-color bg-hover rgba(39, 101, 115, 0.08);
+@define-color bg-active rgba(39, 101, 115, 0.10);
+@define-color border-glass rgba(87, 82, 121, 0.14);
+@define-color border-glow rgba(39, 101, 115, 0.30);
+
+@define-color accent-blue #215763;
+@define-color accent-cyan #195b69;
+@define-color accent-purple #674d84;
+@define-color accent-green #235e75;
+@define-color accent-red #8c3852;
+@define-color accent-orange #8c5008;
+@define-color foreground #3d395c;
+@define-color foreground-dim #524d70;
 
 @define-color base #faf4ed;
 @define-color mantle #f2e9e1;
@@ -14,11 +21,11 @@
 @define-color surface0 #fffaf3;
 @define-color surface1 #cecad6;
 @define-color overlay0 #9893a5;
-@define-color text #575279;
-@define-color subtext0 #797593;
-@define-color blue #56949f;
-@define-color mauve #907aa9;
-@define-color red #b4637a;
-@define-color green #286983;
-@define-color yellow #ea9d34;
-@define-color peach #d7827e;
+@define-color text #3d395c;
+@define-color subtext0 #524d70;
+@define-color blue #276573;
+@define-color mauve #674d84;
+@define-color red #8c3852;
+@define-color green #235e75;
+@define-color yellow #8c5008;
+@define-color peach #964540;

@@ -1,25 +1,32 @@
 /* Waybar Light Colors */
-@define-color bg-bar rgba(240, 240, 245, 0.9);
-@define-color bg-module rgba(220, 220, 230, 0.95);
-@define-color accent-blue #005fbc;
-@define-color accent-purple #6c429c;
-@define-color accent-green #006b2b;
-@define-color accent-red #c42b1c;
-@define-color accent-orange #9c4c00;
-@define-color foreground #1a1a1a;
+@define-color bg-bar rgba(242, 244, 248, 0.92);
+@define-color bg-module rgba(224, 228, 238, 0.95);
+@define-color bg-hover rgba(0, 82, 168, 0.12);
+@define-color bg-active rgba(0, 82, 168, 0.16);
+@define-color border-glass rgba(15, 23, 42, 0.12);
+@define-color border-glow rgba(0, 82, 168, 0.30);
 
-/* theme-changer colors - Lightened versions */
+@define-color accent-blue #0052a8;
+@define-color accent-cyan #0e677a;
+@define-color accent-purple #623896;
+@define-color accent-green #006428;
+@define-color accent-red #b32418;
+@define-color accent-orange #8f4400;
+@define-color foreground #18181b;
+@define-color foreground-dim #3f3f46;
+
+/* theme-changer colors - High-contrast Light */
 @define-color base #ffffff;
-@define-color mantle #f0f0f0;
-@define-color crust #e0e0e0;
-@define-color surface0 #d0d0d0;
-@define-color surface1 #c0c0c0;
-@define-color overlay0 #b0b0b0;
-@define-color text #1a1a1a;
-@define-color subtext0 #4a4a4a;
-@define-color blue #005fbc;
-@define-color mauve #6c429c;
-@define-color red #c42b1c;
-@define-color green #006b2b;
-@define-color yellow #8b6200;
-@define-color peach #9c4c00;
+@define-color mantle #f0f2f6;
+@define-color crust #e2e6ee;
+@define-color surface0 #d0d5e0;
+@define-color surface1 #bcc3d0;
+@define-color overlay0 #94a3b8;
+@define-color text #18181b;
+@define-color subtext0 #3f3f46;
+@define-color blue #0052a8;
+@define-color mauve #623896;
+@define-color red #b32418;
+@define-color green #006428;
+@define-color yellow #755100;
+@define-color peach #8f4400;

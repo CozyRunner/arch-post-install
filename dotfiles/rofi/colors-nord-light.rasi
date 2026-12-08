@@ -1,19 +1,26 @@
+/* Rofi Nord (Light) */
 * {
-    background:     rgba(236, 239, 244, 0.85);
-    background-alt: rgba(229, 233, 240, 0.85);
-    selected:       #5e81ac;
-    foreground:     #2e3440;
-    foreground-dim: #4c566a;
-    accent:         #5e81ac;
-    border:         rgba(94, 129, 172, 0.4);
+    background:     rgba(236, 239, 244, 0.92);
+    background-alt: rgba(229, 233, 240, 0.95);
+    selected:       #345680;
+    foreground:     #1f242e;
+    foreground-dim: #3b4252;
+    accent:         #345680;
+    border:         rgba(52, 86, 128, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(94, 129, 172, 0.10);
-    bg-card:      rgba(236, 239, 244, 0.70);
+    bg-sel:  rgba(52, 86, 128, 0.14);
+    border-glass: rgba(46, 52, 64, 0.14);
+    bg-hover:     rgba(52, 86, 128, 0.12);
+    bg-card:      rgba(236, 239, 244, 0.92);
+
+    cyan:    #265c6b;
+    purple:  #764870;
+    green:   #3b6132;
+    red:     #96343d;
+    orange:  #944329;
 }

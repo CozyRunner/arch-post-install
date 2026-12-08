@@ -1,12 +1,19 @@
 /* Waybar Colors — Everforest (Light) */
-@define-color bg-bar rgba(253, 246, 227, 0.85);
-@define-color bg-module rgba(239, 235, 212, 0.9);
-@define-color accent-blue #3a94c5;
-@define-color accent-purple #df69ba;
-@define-color accent-green #8da101;
-@define-color accent-red #f85552;
-@define-color accent-orange #f57d26;
-@define-color foreground #5c6a72;
+@define-color bg-bar rgba(253, 246, 227, 0.90);
+@define-color bg-module rgba(239, 235, 212, 0.94);
+@define-color bg-hover rgba(29, 102, 143, 0.08);
+@define-color bg-active rgba(29, 102, 143, 0.10);
+@define-color border-glass rgba(55, 66, 71, 0.14);
+@define-color border-glow rgba(29, 102, 143, 0.30);
+
+@define-color accent-blue #18577a;
+@define-color accent-cyan #175c54;
+@define-color accent-purple #993579;
+@define-color accent-green #516400;
+@define-color accent-red #b82623;
+@define-color accent-orange #a34700;
+@define-color foreground #374247;
+@define-color foreground-dim #4c585f;
 
 @define-color base #fdf6e3;
 @define-color mantle #efebd4;
@@ -14,11 +21,11 @@
 @define-color surface0 #d3cea6;
 @define-color surface1 #bec5b2;
 @define-color overlay0 #a6b098;
-@define-color text #5c6a72;
-@define-color subtext0 #939f91;
-@define-color blue #3a94c5;
-@define-color mauve #df69ba;
-@define-color red #f85552;
-@define-color green #8da101;
-@define-color yellow #dfa000;
-@define-color peach #f57d26;
+@define-color text #374247;
+@define-color subtext0 #4c585f;
+@define-color blue #1d668f;
+@define-color mauve #993579;
+@define-color red #b82623;
+@define-color green #516400;
+@define-color yellow #855e00;
+@define-color peach #a34700;

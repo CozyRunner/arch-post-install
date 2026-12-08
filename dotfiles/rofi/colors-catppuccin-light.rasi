@@ -1,19 +1,26 @@
+/* Rofi Catppuccin Latte (Light) */
 * {
-    background:     rgba(239, 241, 245, 0.85);
-    background-alt: rgba(220, 224, 232, 0.85);
-    selected:       #1e66f5;
-    foreground:     #4c4f69;
-    foreground-dim: #9ca0b0;
-    accent:         #1e66f5;
-    border:         rgba(30, 102, 245, 0.4);
+    background:     rgba(239, 241, 245, 0.92);
+    background-alt: rgba(220, 224, 232, 0.95);
+    selected:       #1554cf;
+    foreground:     #2e3147;
+    foreground-dim: #4c4f69;
+    accent:         #1554cf;
+    border:         rgba(21, 84, 207, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(30, 102, 245, 0.10);
-    bg-card:      rgba(239, 241, 245, 0.70);
+    bg-sel:  rgba(21, 84, 207, 0.14);
+    border-glass: rgba(76, 79, 105, 0.14);
+    bg-hover:     rgba(21, 84, 207, 0.12);
+    bg-card:      rgba(239, 241, 245, 0.92);
+
+    cyan:    #046b7d;
+    purple:  #7026cc;
+    green:   #246917;
+    red:     #b80d32;
+    orange:  #a63c00;
 }

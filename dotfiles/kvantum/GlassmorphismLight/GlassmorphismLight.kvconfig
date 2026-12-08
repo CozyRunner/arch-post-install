@@ -4,22 +4,22 @@ comment=White frost glassmorphism theme for Qt apps on Hyprland
 
 [GeneralColors]
 window.color=#f8fafc
-window.color.alpha=195
+window.color.alpha=225
 base.color=#ffffff
-base.color.alpha=190
+base.color.alpha=230
 alt.base.color=#f1f5f9
-alt.base.color.alpha=185
+alt.base.color.alpha=225
 text.color=#1e1b4b
 text.color.alpha=255
-disabled.text.color=#9ca3af
-disabled.text.color.alpha=200
-highlight.color=#6366f1
+disabled.text.color=#4b5563
+disabled.text.color.alpha=230
+highlight.color=#4338ca
 highlight.color.alpha=255
 highlighted.text.color=#ffffff
-active.highlight.color=#6366f1
+active.highlight.color=#4338ca
 active.highlight.color.alpha=255
-inactive.highlight.color=#6366f1
-inactive.highlight.color.alpha=120
+inactive.highlight.color=#4338ca
+inactive.highlight.color.alpha=180
 tooltip.base.color=#f8fafc
 tooltip.base.color.alpha=220
 tooltip.text.color=#1e1b4b
@@ -59,13 +59,13 @@ blurring.noise=0.008
 
 [MenuSpec]
 bg.color=#f8fafc
-bg.color.alpha=205
+bg.color.alpha=235
 separator.color=#000000
-separator.color.alpha=12
-item.hover.bg.color=#6366f1
-item.hover.bg.color.alpha=25
+separator.color.alpha=20
+item.hover.bg.color=#4338ca
+item.hover.bg.color.alpha=28
 item.text.color=#1e1b4b
-item.disabled.text.color=#9ca3af
+item.disabled.text.color=#4b5563
 
 [ToolbarSpec]
 bg.color=#f8fafc

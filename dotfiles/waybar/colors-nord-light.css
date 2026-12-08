@@ -1,12 +1,19 @@
 /* Waybar Colors — Nord Light / Snow */
-@define-color bg-bar rgba(236, 239, 244, 0.85);
-@define-color bg-module rgba(229, 233, 240, 0.9);
-@define-color accent-blue #5e81ac;
-@define-color accent-purple #b48ead;
-@define-color accent-green #a3be8c;
-@define-color accent-red #bf616a;
-@define-color accent-orange #d08770;
-@define-color foreground #2e3440;
+@define-color bg-bar rgba(236, 239, 244, 0.90);
+@define-color bg-module rgba(229, 233, 240, 0.94);
+@define-color bg-hover rgba(52, 86, 128, 0.12);
+@define-color bg-active rgba(52, 86, 128, 0.16);
+@define-color border-glass rgba(46, 52, 64, 0.14);
+@define-color border-glow rgba(52, 86, 128, 0.30);
+
+@define-color accent-blue #345680;
+@define-color accent-cyan #265c6b;
+@define-color accent-purple #764870;
+@define-color accent-green #3b6132;
+@define-color accent-red #96343d;
+@define-color accent-orange #944329;
+@define-color foreground #1f242e;
+@define-color foreground-dim #3b4252;
 
 @define-color base #eceff4;
 @define-color mantle #e5e9f0;
@@ -14,11 +21,11 @@
 @define-color surface0 #c2d0e8;
 @define-color surface1 #4c566a;
 @define-color overlay0 #434c5e;
-@define-color text #2e3440;
-@define-color subtext0 #4c566a;
-@define-color blue #5e81ac;
-@define-color mauve #b48ead;
-@define-color red #bf616a;
-@define-color green #a3be8c;
-@define-color yellow #ebcb8b;
-@define-color peach #d08770;
+@define-color text #1f242e;
+@define-color subtext0 #3b4252;
+@define-color blue #345680;
+@define-color mauve #764870;
+@define-color red #96343d;
+@define-color green #3b6132;
+@define-color yellow #825d15;
+@define-color peach #944329;

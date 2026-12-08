@@ -71,6 +71,9 @@ if [[ "$TARGET_MODE" == "light" ]]; then
     if [[ -f "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-light.css" ]]; then
         mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
         cp "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-light.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
+    elif [[ -f "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-light.css" ]]; then
+        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
+        cp "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-light.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
     fi
 
     if command -v kvantummanager &>/dev/null; then
@@ -101,6 +104,9 @@ else
     if [[ -f "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-dark.css" ]]; then
         mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
         cp "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-dark.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
+    elif [[ -f "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-dark.css" ]]; then
+        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
+        cp "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-dark.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
     fi
 
     if command -v kvantummanager &>/dev/null; then

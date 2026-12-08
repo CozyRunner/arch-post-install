@@ -1,19 +1,26 @@
+/* Rofi Tokyo Night Day (Light) */
 * {
-    background:     rgba(225, 226, 231, 0.85);
-    background-alt: rgba(200, 211, 245, 0.85);
-    selected:       #2e7de9;
-    foreground:     #3760bf;
-    foreground-dim: #848cb5;
-    accent:         #2e7de9;
-    border:         rgba(46, 125, 233, 0.4);
+    background:     rgba(225, 226, 231, 0.92);
+    background-alt: rgba(200, 211, 245, 0.95);
+    selected:       #1858b5;
+    foreground:     #223e82;
+    foreground-dim: #394f8a;
+    accent:         #1858b5;
+    border:         rgba(24, 88, 181, 0.40);
 
     bg:      @background;
     bg-alt:  @background-alt;
     fg:      @foreground;
     fg-dim:  @foreground-dim;
     sel:     @selected;
-    bg-sel:  @background-alt;
-    border-glass: rgba(0, 0, 0, 0.08);
-    bg-hover:     rgba(46, 125, 233, 0.10);
-    bg-card:      rgba(225, 226, 231, 0.70);
+    bg-sel:  rgba(24, 88, 181, 0.14);
+    border-glass: rgba(34, 62, 130, 0.14);
+    bg-hover:     rgba(24, 88, 181, 0.12);
+    bg-card:      rgba(225, 226, 231, 0.92);
+
+    cyan:    #005f80;
+    purple:  #6b29cc;
+    green:   #3c5722;
+    red:     #b31243;
+    orange:  #8f4600;
 }

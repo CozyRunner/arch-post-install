@@ -1053,7 +1053,7 @@ EOF
     tc_dir="${TMP_DIR}/theme_cache_test"
     XDG_CONFIG_HOME="${TMP_DIR}/xdg_config" XDG_CACHE_HOME="${TMP_DIR}/xdg_cache" THEME_CACHE_DIR="${tc_dir}" \
         bash "${ROOT_DIR}/dotfiles/hypr/scripts/sync_theme.sh" --all >/dev/null 2>&1 || true
-    if [[ -s "${tc_dir}/theme.lua" && -s "${tc_dir}/waybar-style.css" && -s "${tc_dir}/swaync-style.css" && -s "${tc_dir}/rofi-colors.rasi" && -s "${tc_dir}/kitty-theme.conf" ]]; then
+    if [[ -s "${tc_dir}/theme.lua" && -s "${tc_dir}/waybar-style.css" && -s "${tc_dir}/swaync-style.css" && -s "${tc_dir}/rofi-colors.rasi" && -s "${tc_dir}/kitty-theme.conf" && -s "${tc_dir}/ohmyposh.omp.json" && -s "${tc_dir}/fish-theme.fish" ]]; then
         ok
     else
         fail "sync_theme.sh populates out-of-tree cache artifacts"
@@ -1105,6 +1105,129 @@ EOF
         ok
     else
         fail "install.sh runs run_preflight_checklist and offers [y/N/p] preview confirm prompt"
+    fi
+
+    # 10. All light themes (Waybar, SwayNC, Rofi, Kitty, Alacritty) & Waybar tooltips meet WCAG AA (>= 4.5:1)
+    if ! grep -A3 '#custom-power:hover' "${ROOT_DIR}/dotfiles/waybar/style.css" | grep -q 'color:[[:space:]]*white;'; then
+        ok
+    else
+        fail "waybar style.css #custom-power:hover avoids hardcoded white text on light themes"
+    fi
+
+    if grep -q 'theme_mode' "${ROOT_DIR}/dotfiles/waybar/scripts/clipboard.sh" && \
+       grep -q 'theme_mode' "${ROOT_DIR}/dotfiles/hypr/scripts/keep_awake.sh"; then
+        ok
+    else
+        fail "Waybar tooltip scripts adapt Pango foreground colors for light mode"
+    fi
+
+    if command -v python3 &>/dev/null; then
+        wcag_ok="$(ROOT_DIR="${ROOT_DIR}" python3 - <<'PYEOF'
+import glob, os, re, sys
+
+def parse(v):
+    v = v.strip().strip('"').strip("'")
+    if v.startswith("#") and len(v) == 7:
+        return (int(v[1:3],16), int(v[3:5],16), int(v[5:7],16), 1.0)
+    m = re.match(r"rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)(?:\s*,\s*([0-9.]+))?\s*\)", v)
+    return (float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)) if m.group(4) else 1.0) if m else None
+
+def blend(f, b):
+    a = f[3]
+    return (f[0]*a + b[0]*(1-a), f[1]*a + b[1]*(1-a), f[2]*a + b[2]*(1-a), 1.0)
+
+def lum(c):
+    ch = lambda v: (v/255.0)/12.92 if (v/255.0) <= 0.03928 else (((v/255.0)+0.055)/1.055)**2.4
+    return 0.2126*ch(c[0]) + 0.7152*ch(c[1]) + 0.0722*ch(c[2])
+
+def cr(c1, c2):
+    l1, l2 = lum(c1), lum(c2)
+    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+root = os.environ["ROOT_DIR"]
+
+# Waybar light CSS
+wb_req = ["bg-bar", "bg-module", "bg-hover", "bg-active", "foreground", "foreground-dim", "text", "subtext0",
+          "accent-blue", "accent-cyan", "accent-purple", "accent-green", "accent-red", "accent-orange"]
+wb_txt = ["foreground", "foreground-dim", "text", "subtext0",
+          "accent-blue", "accent-cyan", "accent-purple", "accent-green", "accent-red", "accent-orange"]
+for p in sorted(glob.glob(os.path.join(root, "dotfiles/waybar/colors*light*.css"))):
+    d = {m.group(1): parse(m.group(2)) for m in re.finditer(r"@define-color\s+([a-zA-Z0-9_-]+)\s+([^;]+);", open(p).read()) if parse(m.group(2))}
+    if any(d.get(k) is None for k in wb_req):
+        print(f"MISSING:waybar:{os.path.basename(p)}"); sys.exit(1)
+    bw, bm = blend(d["bg-bar"], (255,255,255,1)), blend(d["bg-bar"], (128,128,128,1))
+    for k in wb_txt:
+        if min(cr(blend(d[k], bw), bw), cr(blend(d[k], bm), bm)) < 4.5:
+            print(f"LOW:waybar:{os.path.basename(p)}:{k}"); sys.exit(1)
+
+# SwayNC light CSS
+for p in sorted(glob.glob(os.path.join(root, "dotfiles/swaync/colors*light*.css"))):
+    d = {m.group(1): parse(m.group(2)) for m in re.finditer(r"@define-color\s+([a-zA-Z0-9_-]+)\s+([^;]+);", open(p).read()) if parse(m.group(2))}
+    bw, bm = blend(d["cc-bg"], (255,255,255,1)), blend(d["cc-bg"], (128,128,128,1))
+    for k in ["text-color", "text-muted", "accent-blue", "accent-cyan", "accent-purple", "accent-green", "accent-red", "accent-orange"]:
+        if min(cr(blend(d[k], bw), bw), cr(blend(d[k], bm), bm)) < 4.5:
+            print(f"LOW:swaync:{os.path.basename(p)}:{k}"); sys.exit(1)
+
+# Rofi light .rasi
+for p in sorted(glob.glob(os.path.join(root, "dotfiles/rofi/colors*light*.rasi"))):
+    d = {}
+    for line in open(p):
+        m = re.match(r"\s*([a-zA-Z0-9_-]+)\s*:\s*([^;]+);", line)
+        if m:
+            v = parse(m.group(2))
+            if v: d[m.group(1)] = v
+    bw, bm = blend(d["background"], (255,255,255,1)), blend(d["background"], (128,128,128,1))
+    for k in ["foreground", "foreground-dim", "accent", "selected", "cyan", "purple", "green", "red", "orange"]:
+        if min(cr(blend(d[k], bw), bw), cr(blend(d[k], bm), bm)) < 4.5:
+            print(f"LOW:rofi:{os.path.basename(p)}:{k}"); sys.exit(1)
+    if cr(blend(d["background"], d["selected"]), d["selected"]) < 4.5:
+        print(f"LOW:rofi:{os.path.basename(p)}:selected_bg"); sys.exit(1)
+
+# Kitty light .conf
+for p in sorted(glob.glob(os.path.join(root, "dotfiles/kitty/*light*.conf"))):
+    d = {line.strip().split()[0]: parse(line.strip().split()[1])
+         for line in open(p) if len(line.strip().split()) == 2 and line.strip().split()[1].startswith("#")}
+    bg = d["background"]
+    for k in ["foreground", "color0", "color1", "color2", "color3", "color4", "color5", "color6", "color8", "color9", "color10", "color11", "color12", "color13", "color14"]:
+        if cr(d[k], bg) < 4.5:
+            print(f"LOW:kitty:{os.path.basename(p)}:{k}"); sys.exit(1)
+
+# Alacritty light .toml
+for p in sorted(glob.glob(os.path.join(root, "dotfiles/alacritty/themes/*light*.toml"))):
+    s = open(p).read()
+    bg = parse(re.search(r"\[colors\.primary\][^\[]*background\s*=\s*['\"](#[0-9a-fA-F]{6})['\"]", s).group(1))
+    fg = parse(re.search(r"\[colors\.primary\][^\[]*foreground\s*=\s*['\"](#[0-9a-fA-F]{6})['\"]", s).group(1))
+    if cr(fg, bg) < 4.5:
+        print(f"LOW:alacritty:{os.path.basename(p)}:fg"); sys.exit(1)
+    for m in re.finditer(r"^\s*(black|red|green|yellow|blue|magenta|cyan)\s*=\s*['\"](#[0-9a-fA-F]{6})['\"]", s, re.M):
+        if cr(parse(m.group(2)), bg) < 4.5:
+            print(f"LOW:alacritty:{os.path.basename(p)}:{m.group(1)}"); sys.exit(1)
+
+# Oh My Posh light palette (latte.omp.json)
+import json
+omp = json.load(open(os.path.join(root, "dotfiles/ohmyposh/latte.omp.json")))["palette"]
+base_c, txt_c = parse(omp["base"]), parse(omp["text"])
+for k in ["blue", "sapphire", "teal", "green", "yellow", "peach", "maroon", "red", "mauve"]:
+    if cr(base_c, parse(omp[k])) < 4.5:
+        print(f"LOW:ohmyposh:latte:{k}"); sys.exit(1)
+for sfc in ["surface0", "surface1"]:
+    if cr(txt_c, parse(omp[sfc])) < 4.5:
+        print(f"LOW:ohmyposh:latte:{sfc}"); sys.exit(1)
+
+print("OK")
+PYEOF
+        )"
+        assert_eq "OK" "${wcag_ok}" "All light themes (Waybar/SwayNC/Rofi/Kitty/Alacritty/OhMyPosh) meet WCAG AA contrast"
+    fi
+
+    # 11. Fish light theme hook overrides dark universal colors when theme_mode=light
+    if command -v fish &>/dev/null; then
+        mkdir -p "${TMP_DIR}/fish_cache" "${TMP_DIR}/fish_data" "${TMP_DIR}/fish_cfg"
+        printf 'light\n' > "${TMP_DIR}/fish_cache/theme_mode"
+        printf 'default\n' > "${TMP_DIR}/fish_cache/theme_scheme"
+        fish_light_vals="$(XDG_CACHE_HOME="${TMP_DIR}/fish_cache" XDG_DATA_HOME="${TMP_DIR}/fish_data" XDG_CONFIG_HOME="${TMP_DIR}/fish_cfg" \
+            fish -c "set -g fish_color_command '#71f79f'; source '${ROOT_DIR}/dotfiles/fish/conf.d/aliases.fish'; source '${ROOT_DIR}/dotfiles/fish/conf.d/theme.fish'; printf '%s|%s|%s' \"\$fish_color_command\" \"\$fish_color_normal\" \"\$fish_color_autosuggestion\"" 2>/dev/null || true)"
+        assert_eq "#0052a8|#18181b|#4b5563" "${fish_light_vals}" "Fish theme hook sets dark command/normal/autosuggestion colors in light mode"
     fi
 }
 
