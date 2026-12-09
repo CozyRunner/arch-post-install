@@ -50,6 +50,7 @@ packages:
     - starship
     - eza
     - bat
+    - glow                # command-line markdown renderer
     - ripgrep
     - fd
     - fzf

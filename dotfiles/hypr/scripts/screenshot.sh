@@ -6,6 +6,10 @@
 
 set -euo pipefail
 
+_SS_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./lib_ui.sh
+source "$_SS_SCRIPT_DIR/lib_ui.sh"
+
 # ------------------------------------------------------------------------------
 # Early Help Display (read-only, no dependencies or side effects needed)
 # ------------------------------------------------------------------------------
@@ -207,11 +211,7 @@ show_rofi_menu() {
     local options="󰹑  Entire Screen\n󰍹  Active Display (Cursor)\n󰒅  Selection Area\n󰖯  Application Window (Click)\n󱂬  Active Window (Focused)\n󰚢  Extract Text (OCR Selection)\n󰚢  Extract Text (OCR Entire Screen)"
 
     local choice
-    if [[ -f "$rofi_theme" ]]; then
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰄀 Screenshot" -mesg "  Choose screenshot capture mode" -theme "$rofi_theme" 2>/dev/null)" || exit 0
-    else
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰄀 Screenshot" 2>/dev/null)" || exit 0
-    fi
+    choice="$(echo -e "$options" | rofi_dmenu_themed "󰄀 Screenshot" "  Choose screenshot capture mode" "$rofi_theme")" || exit 0
 
     [[ -z "$choice" ]] && exit 0
 

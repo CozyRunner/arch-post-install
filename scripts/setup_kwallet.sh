@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 # Configure PAM for KWallet auto-unlock
 log_step "Configuring PAM for KWallet"
 

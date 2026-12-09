@@ -285,8 +285,8 @@ Displays detailed system information in a styled floating terminal panel with Ne
 | `Super + R` | Application Launcher (`app_launcher.sh`) |
 | `Super + I` | Quick Settings menu |
 | `Super + V` | Clipboard history |
-| `Super + Up` | Maximize active window |
-| `Super + Down` | Restore / unmaximize window |
+| `Super + Alt + Up` | Maximize active window |
+| `Super + Alt + Down` | Restore / unmaximize window |
 | `Super + F` | Fullscreen |
 | `Super + Shift + V` | Toggle floating mode |
 | `Super + T` | Pin window |
@@ -295,7 +295,7 @@ Displays detailed system information in a styled floating terminal panel with Ne
 | `Super + P` | Pseudo-tile (dwindle) |
 | `Super + J` | Toggle split (dwindle) |
 | `Super + S` | Toggle special workspace (scratchpad) |
-| `Super + Alt + S` | Move window to special workspace |
+| `Super + Shift + X` | Move window to special workspace |
 | `Super + L` | Lock screen (`hyprlock`) |
 | `Alt + Tab` / `Alt + Shift + Tab` | Switch active windows (forward/reverse) |
 | `Super + Tab` | Task View / Cycle windows |
@@ -322,8 +322,10 @@ Displays detailed system information in a styled floating terminal panel with Ne
 | `Super + B` | Open browser |
 | `Super + Shift + P` | Package Manager (SPM - Simple Package Manager) |
 | `Super + Alt + P` | TUI Applications Hub Menu |
+| `Super + K` | Keybindings Guide (`glow`, `manuals.sh keybindings`) |
+| `Super + Alt + M` | User Manuals & Guides Menu (`manuals.sh menu`) |
 | `Super + Alt + A` | Keep Awake Duration Menu (Rofi) |
-| `Super + Shift + C` | Calendar & Tasks (calcure) |
+| `Super + Alt + C` | Calendar & Tasks (calcure) |
 | `Super + Shift + J` | TUI Journal (tui-journal) |
 | `Super + Shift + G` | GTK Configuration Tool (`nwg-look`) |
 | `Super + N` / `Super + Shift + N` | **Toggle Notification Center** |

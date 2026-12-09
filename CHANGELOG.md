@@ -4,6 +4,28 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-09]
+
+### Added
+- `config/hyprland.yaml`:
+  - Added `glow` (CLI/TUI markdown renderer) under `packages.pacman`.
+- `dotfiles/hypr/manuals/`:
+  - Added offline markdown manuals rendered cleanly with `glow`: `keybindings.md`, `user-manual.md`, `theming-wallpapers.md`, and `cli-and-tui-guide.md`.
+- `dotfiles/hypr/scripts/manuals.sh`, `dotfiles/hypr/config/keybinds/personal.lua`, `dotfiles/hypr/scripts/floating_menu.sh`, `dotfiles/hypr/scripts/tui_app.sh`:
+  - Added interactive Rofi + `glow` manual viewer (`manuals.sh`, adapting `glow -s light|dark` to active theme mode) bound to `SUPER + K` (Keybindings Guide) and `SUPER + ALT + M` (Manuals Menu), plus entries in Control Center and TUI Applications Hub.
+- `dotfiles/hypr/scripts/lib_ui.sh`, `Makefile`:
+  - Added shared `launch_term()` and `rofi_dmenu_themed()` helpers, plus `make test-fast` and `fish -n` syntax validation in `make lint`.
+
+### Changed
+- `dotfiles/hypr/config/keybinds/{core,utilities,personal}.lua`, `dotfiles/hypr/manuals/keybindings.md`, `README.md`, `dotfiles/hypr/README.md`:
+  - Resolved colliding/duplicate bindings (maximize/restore → `SUPER + ALT + Up/Down`, Calcure → `SUPER + ALT + C`, scratchpad move → `SUPER + SHIFT + X`, removed 6 cross-file duplicates).
+- `dotfiles/hypr/scripts/{floating_menu,tui_app,spm,manuals,keep_awake,screenshot,ocr_extract,screenrecord}.sh`, `dotfiles/waybar/scripts/{clipboard,power_menu}.sh`:
+  - Consolidated terminal launching onto `lib_ui.sh`, propagated `~/.cache/arch-theme/rofi-colors.rasi` across all remaining Rofi popups, and unified Waybar `power_menu.sh` onto `dotfiles/hypr/scripts/power_menu.sh`.
+- `dotfiles/waybar/config.jsonc`, `dotfiles/fish/config.fish`, `dotfiles/waybar/scripts/{cliphist,kb_layout,media,updates}.sh`, `scripts/setup_kwallet.sh`:
+  - Replaced hardcoded `hwmon4` temperature path with Waybar auto-detection, removed duplicate `vfox activate` calls from `fish/config.fish`, and added `set -euo pipefail` across Waybar/setup scripts.
+- `lib/planner.sh`, `tests/test_plan.sh`, `tests/test_regressions.sh`, `IMPROVEMENTS.md`:
+  - Added `PACMAN_CONF_PATH` override for pristine `pacman.conf` testing, planner summary arithmetic assertion, duplicate `hl.bind` guard, and synced backlog/documentation.
+
 ## [2026-12-07]
 
 ### Added

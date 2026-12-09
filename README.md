@@ -218,11 +218,15 @@ make health                 # Run runtime system-health checks
 make doctor                 # Run automated diagnostics & remediation suggestions
 make fix                    # Interactively apply diagnostic remediation commands
 make status                 # Run full system status scorecard
+make plan                   # Preview dry-run execution plan
+make drift                  # Detect packages missing from YAML configs
+make clean-backups          # Prune old ~/.config-backup-* directories (keep newest 3)
 make zram                   # Configure ZRAM compressed swap
 make btrfs                  # Configure Btrfs Snapper snapshots & snap-pac
 make firewall               # Configure UFW firewall
-make test                   # Execute automated test suite
-make lint                   # Lint scripts with shellcheck
+make test                   # Execute full automated test suite
+make test-fast              # Run fast unit/CLI test suites
+make lint                   # Run shellcheck, slot linter, and config validators
 make help                   # Show all targets
 ```
 
@@ -235,9 +239,11 @@ make help                   # Show all targets
 ```
 arch-post-install/
 ├── bin/
-│   └── arch-postinstall       # Unified CLI entry point (check, health, doctor, status, install)
+│   └── arch-postinstall       # Unified CLI entry point (check, health, doctor, status, plan, drift)
 ├── lib/
-│   ├── common.sh              # Shared utilities, YAML engine (yq), privilege checks
+│   ├── common.sh              # Shared utilities, privilege checks, systemd unit helpers
+│   ├── yaml.sh                # Shared yq YAML parser sourced by both engines
+│   ├── drift.sh               # Explicit native/AUR package drift detector
 │   ├── output.sh              # Formatting, ANSI detection, category headers, scorecards
 │   ├── checks.sh              # Assertions API, check registry, JSON serializer
 │   ├── doctor.sh              # Automated diagnosis & fix generator
@@ -258,6 +264,7 @@ arch-post-install/
 │   │   ├── bluetooth.sh       # Controller detection, bluez daemon, rfkill block state
 │   │   ├── power.sh           # Chassis detection, battery health, power profiles, thermals
 │   │   └── maintenance.sh     # Updates, orphan hygiene, journal size, timers, mirrors
+│   ├── checklist.sh           # Pre-flight installation readiness checker
 │   ├── install_yay.sh         # AUR helper setup
 │   ├── setup_fish.sh          # Fish + Fisher + plugins
 │   ├── setup_kwallet.sh       # PAM configuration for KWallet auto-unlock
@@ -276,7 +283,7 @@ arch-post-install/
 │   ├── test_json.sh           # JSON schema and ANSI compliance tests
 │   ├── test_categories.sh     # Mocked assertion category tests
 │   ├── test_plan.sh           # Planner state & dry-run tests
-│   ├── test_regressions.sh    # Fast regression safety test suite (80 assertions)
+│   ├── test_regressions.sh    # Fast regression safety test suite (133 assertions)
 │   └── lint_check_slots.sh    # Static linter for warn/fail remediation slots
 ├── modules/
 │   ├── core.sh                # Engine: YAML parsing, logging, checks
@@ -289,7 +296,7 @@ arch-post-install/
 │   └── dotfiles.sh            # Symlink deployment with backup
 ├── profiles/
 │   └── hyprland.sh            # Hyprland environment orchestrator (plugin)
-├── dotfiles/                  # Wayland & desktop configuration directories
+├── dotfiles/                  # Wayland & desktop configs (incl. hypr/manuals/ & scripts/lib_ui.sh)
 ├── install.sh                 # Installation entry point
 ├── ARCHITECTURE.md            # Technical architecture documentation
 ├── Makefile                   # Development shortcuts & automation
@@ -357,7 +364,7 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `SUPER + Shift + V` | Toggle Window Floating |
 | `SUPER + F` | Toggle True Fullscreen |
 | `SUPER + ALT + F` | Toggle Maximized Window |
-| `SUPER + Up` / `SUPER + Down` | Maximize / Restore Window |
+| `SUPER + ALT + Up` / `Down` | Maximize / Restore Window |
 | `SUPER + T` | Pin Active Window |
 | `SUPER + BackSpace` | Center Floating Window |
 | `SUPER + P` | Pseudo Tile Layout |
@@ -376,7 +383,7 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `CTRL + SUPER + Left / Right` | Cycle Previous / Next Workspace |
 | `CTRL + SUPER + D` | Switch to Empty Workspace |
 | `SUPER + S` | Toggle Special Workspace (Scratchpad) |
-| `SUPER + ALT + S` | Move Window to Special Workspace |
+| `SUPER + SHIFT + X` | Move Window to Special Workspace |
 | `SUPER + Scroll Up / Down` | Switch Workspace via Mouse Wheel |
 
 ### System, Utilities & Screenshots
@@ -390,8 +397,10 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `SUPER + Shift + Q` | Logout Session (`session.sh logout`) |
 | `SUPER + Shift + P` | Simple Package Manager ([SPM](https://github.com/adelmonte/Simple_Package_Manager) TUI) |
 | `SUPER + Alt + P` | TUI Applications Launcher Menu |
+| `SUPER + K` | Keybindings Guide rendered with [Glow](https://github.com/charmbracelet/glow) (`manuals.sh`) |
+| `SUPER + Alt + M` | Interactive User Manuals Menu (Keybindings, Desktop, Theming, CLI) |
 | `SUPER + Alt + A` | Keep Awake Duration Menu (Temporarily Prevent System Sleep) |
-| `SUPER + Shift + C` | Calendar & Tasks (Calcure TUI) |
+| `SUPER + Alt + C` | Calendar & Tasks (Calcure TUI) |
 | `SUPER + Shift + J` | Daily Journal & Notes (tui-journal) |
 | `SUPER + Shift + G` | GTK Configuration Tool (nwg-look) |
 | `SUPER + F5` | Firmware Update Check |
@@ -421,7 +430,7 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | **File Manager** | [Nautilus](https://apps.gnome.org/Nautilus/), [Superfile](https://github.com/yorukot/superfile), [Yazi](https://github.com/sxyazi/yazi) |
 | **Editor** | [Neovim](https://neovim.io) ([LazyVim](https://lazyvim.github.io) setup) |
 | **Package Manager** | [SPM](https://github.com/adelmonte/Simple_Package_Manager) (Simple Package Manager TUI), [yay](https://github.com/Jguer/yay) (AUR helper) |
-| **Productivity & TUI** | [Calcure](https://github.com/anufrievroman/calcure) (Calendar & Tasks TUI), [TUI-Journal](https://github.com/AmmarAbouZor/tui-journal) (Terminal Journal & Notes TUI), [Posting](https://github.com/darrenburns/posting) (REST/API Client), [btop](https://github.com/aristocratos/btop), [ncdu](https://dev.yorhel.nl/ncdu) |
+| **Productivity & TUI** | [Glow](https://github.com/charmbracelet/glow) (CLI & TUI Markdown Reader for offline manuals), [Calcure](https://github.com/anufrievroman/calcure) (Calendar & Tasks TUI), [TUI-Journal](https://github.com/AmmarAbouZor/tui-journal) (Terminal Journal & Notes TUI), [Posting](https://github.com/darrenburns/posting) (REST/API Client), [btop](https://github.com/aristocratos/btop), [ncdu](https://dev.yorhel.nl/ncdu) |
 | **Multiplexer** | [Zellij](https://zellij.dev/) |
 | **Browser** | [Chromium](https://www.chromium.org/) |
 | **Media** | [MPV](https://mpv.io/), [imv](https://github.com/epezent/imv), [feh](https://feh.finalrewind.org/), [Evince](https://wiki.gnome.org/Apps/Evince) |

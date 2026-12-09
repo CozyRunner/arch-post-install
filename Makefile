@@ -1,4 +1,4 @@
-.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean clean-backups check health doctor fix status plan drift checklist test restore prereq zram btrfs firewall
+.PHONY: help install full base dotfiles packages fonts fish flatpak lint clean clean-backups check health doctor fix status plan drift checklist test test-fast restore prereq zram btrfs firewall
 
 help: ## Show this help
 	@echo ""
@@ -73,6 +73,10 @@ test: ## Execute complete test suite
 	@chmod +x tests/test_runner.sh tests/*.sh
 	@bash tests/test_runner.sh
 
+test-fast: ## Run fast unit/CLI test suites (excludes live systemd plan tests)
+	@chmod +x tests/*.sh
+	@bash tests/test_regressions.sh && bash tests/test_framework.sh && bash tests/test_cli.sh && bash tests/test_json.sh && bash tests/test_categories.sh
+
 prereq: ## Check for missing prerequisites
 	@echo "Checking required commands..."
 	@missing=0; \
@@ -120,20 +124,24 @@ fish: ## Setup Fish + Fisher
 	@chmod +x scripts/setup_fish.sh
 	@bash scripts/setup_fish.sh
 
-lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, Rofi, and Kitty checks
+lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, Fish, Rofi, and Kitty checks
 	@echo "Running shellcheck..."
 	@shellcheck -S warning bin/arch-postinstall lib/*.sh scripts/check/*.sh tests/*.sh install.sh modules/*.sh scripts/*.sh 2>/dev/null || echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"
 	@echo "Checking bash syntax..."
-	@for f in bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh tests/*.sh; do bash -n "$$f" || exit 1; done
+	@for f in bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh dotfiles/waybar/scripts/*.sh tests/*.sh; do bash -n "$$f" || exit 1; done
 	@echo "Checking check-script remediation slots..."
 	@bash tests/lint_check_slots.sh
 	@echo "Validating YAML configs..."
 	@for f in config/*.yaml; do yq '.' "$$f" >/dev/null || exit 1; done
 	@echo "Validating strict JSON configs..."
-	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json; do jq empty "$$f" >/dev/null || exit 1; done
+	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/theme.json; do jq empty "$$f" >/dev/null || exit 1; done
 	@if command -v luac &>/dev/null; then \
 		echo "Validating Lua configs..."; \
 		for f in dotfiles/hypr/*.lua dotfiles/hypr/config/*.lua dotfiles/hypr/config/keybinds/*.lua dotfiles/hypr/themes/presets/*.lua; do luac -p "$$f" || exit 1; done; \
+	fi
+	@if command -v fish &>/dev/null; then \
+		echo "Validating Fish scripts..."; \
+		for f in dotfiles/fish/*.fish dotfiles/fish/conf.d/*.fish dotfiles/fish/functions/*.fish dotfiles/fish/themes/*.fish dotfiles/ohmyposh/*.fish; do fish -n "$$f" || exit 1; done; \
 	fi
 	@if command -v rofi &>/dev/null; then \
 		echo "Validating Rofi themes..."; \

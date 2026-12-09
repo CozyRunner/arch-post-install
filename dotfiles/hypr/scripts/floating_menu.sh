@@ -29,25 +29,8 @@ USER_NAME="${USER:-$(whoami)}"
 # ------------------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------------------
-# Launch terminal application with proper flags and detached execution
-launch_term() {
-    local title="$1"
-    local class="$2"
-    shift 2
-
-    local term_bin
-    term_bin="$(command -v "$TERM_APP" 2>/dev/null || command -v kitty 2>/dev/null || command -v alacritty 2>/dev/null || echo "kitty")"
-
-    if [[ "$term_bin" == *"alacritty"* ]]; then
-        "$term_bin" --title "$title" --class "$class" -e "$@" & disown
-    elif [[ "$term_bin" == *"foot"* ]]; then
-        "$term_bin" --title "$title" --app-id "$class" "$@" & disown
-    elif [[ "$term_bin" == *"ghostty"* ]]; then
-        "$term_bin" --title="$title" --class="$class" -e "$@" & disown
-    else
-        "$term_bin" --title "$title" --class "$class" "$@" & disown
-    fi
-}
+# shellcheck source=./lib_ui.sh
+source "$SCRIPT_DIR/lib_ui.sh"
 
 # Run rofi dmenu safely without crashing on Escape or dismiss
 rofi_menu() {
@@ -55,18 +38,7 @@ rofi_menu() {
     local message="$2"
     local options="$3"
 
-    local -a color_args=()
-    local cache_colors="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
-    [[ -s "$cache_colors" ]] && color_args=(-theme-str "$(cat "$cache_colors")")
-
-    local choice=""
-    choice=$(echo -e "$options" | rofi -dmenu -i \
-        -p "$prompt" \
-        -mesg "  $message" \
-        -theme "$ROFI_THEME" \
-        "${color_args[@]}") || true
-
-    echo "$choice"
+    printf '%b\n' "$options" | rofi_dmenu_themed "$prompt" "  $message" "$ROFI_THEME"
 }
 
 # ------------------------------------------------------------------------------
@@ -273,7 +245,8 @@ menu_tui() {
 󰓃  Audio Mixer (WireMix)
 󰖩  Network Manager (Impala)
 󰂯  Bluetooth Devices (Bluetui)
-󰆍  Multiplexer (Zellij)"
+󰆍  Multiplexer (Zellij)
+󰂺  Markdown Manuals (Glow)"
 
     local choice
     choice=$(rofi_menu "💻 TUI Apps" "Control Center › TUI Applications" "$options")
@@ -321,6 +294,9 @@ menu_tui() {
             ;;
         *"Multiplexer"*|*"Zellij"*)
             bash "$SCRIPTS_DIR/tui_app.sh" zellij
+            ;;
+        *"Markdown Manuals"*|*"Glow"*)
+            bash "$SCRIPTS_DIR/tui_app.sh" glow
             ;;
     esac
 }
@@ -449,6 +425,7 @@ main_menu() {
 📡  Quick Controls & Devices
 📦  System & Maintenance
 💻  TUI Applications
+📚  Keybindings & User Manuals
   Configuration & Dotfiles
   Power & Session"
 
@@ -469,6 +446,9 @@ main_menu() {
         *"TUI Applications"*|*"TUI Apps"*)
             menu_tui
             ;;
+        *"Keybindings"*|*"Manuals"*)
+            bash "$SCRIPTS_DIR/manuals.sh" menu
+            ;;
         *"Configuration & Dotfiles"*)
             menu_config
             ;;
@@ -485,6 +465,7 @@ case "$ACTION" in
     controls)   menu_controls ;;
     system)     menu_system ;;
     tui)        menu_tui ;;
+    manuals)    bash "$SCRIPTS_DIR/manuals.sh" menu ;;
     config)     menu_config ;;
     power)      menu_power ;;
     *)          main_menu ;;

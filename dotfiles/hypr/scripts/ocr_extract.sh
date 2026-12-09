@@ -20,6 +20,10 @@
 
 set -euo pipefail
 
+_OCR_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./lib_ui.sh
+source "$_OCR_SCRIPT_DIR/lib_ui.sh"
+
 # ── Early Help ────────────────────────────────────────────────
 case "${1:-}" in
     -h|--help|help)
@@ -252,11 +256,7 @@ show_rofi_menu() {
     local options="󰚢  Selection Area (Drag Region)\n󰹑  Entire Screen (All Monitors)\n󰍹  Active Display (Cursor Monitor)\n󰖯  Application Window (Click Window)\n󱂬  Active Window (Focused)"
 
     local choice=""
-    if [[ -f "$rofi_theme" ]]; then
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰚢 Extract Text (OCR)" -mesg "  Choose region to extract and copy text" -theme "$rofi_theme" 2>/dev/null)" || exit 0
-    else
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰚢 Extract Text (OCR)" 2>/dev/null)" || exit 0
-    fi
+    choice="$(echo -e "$options" | rofi_dmenu_themed "󰚢 Extract Text (OCR)" "  Choose region to extract and copy text" "$rofi_theme")" || exit 0
 
     [[ -z "$choice" ]] && exit 0
 

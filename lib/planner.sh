@@ -497,7 +497,7 @@ plan_discover_system() {
     fi
 
     # Pacman optimizations
-    local pacman_conf="/etc/pacman.conf"
+    local pacman_conf="${PACMAN_CONF_PATH:-/etc/pacman.conf}"
     if [[ -f "${pacman_conf}" ]]; then
         local pacman_ok=true
         grep -q '^Color' "${pacman_conf}" || pacman_ok=false

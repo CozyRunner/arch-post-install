@@ -6,7 +6,7 @@
 #   tooltip  -> full package list
 #   class    -> pending / updated
 
-set -u
+set -euo pipefail
 
 # ---------- Helpers ----------
 

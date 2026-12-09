@@ -295,6 +295,9 @@ if command -v jq &>/dev/null; then
     total1="$(echo "${plan_run1}" | jq -r '.summary.total_operations')"
     total2="$(echo "${plan_run2}" | jq -r '.summary.total_operations')"
     assert_eq "${total1}" "${total2}" "Repeated plan runs must produce identical total operations"
+
+    sum_parts="$(echo "${plan_run1}" | jq -r '(.summary.changes + .summary.already_satisfied + .summary.skipped)')"
+    assert_eq "${total1}" "${sum_parts}" "Summary arithmetic: changes + already_satisfied + skipped == total_operations"
 fi
 
 # ── 8. Non-Root Execution Check ───────────────────────────────────────────────

@@ -13,21 +13,9 @@ local mainMod = "SUPER"
 hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd("~/.config/hypr/scripts/power_menu.sh"))
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd('~/.config/hypr/scripts/session.sh logout'))
-hl.bind(mainMod .. " + ALT + A",   hl.dsp.exec_cmd("~/.config/hypr/scripts/keep_awake.sh menu"))
 
 -- Emergency Kill/Close All
 hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("hyprctl clients -j | jq -r '.[].address' | xargs -I {} hyprctl dispatch closewindow address:{}"))
-
--- ------------------------------------------------------------------------------
--- --- USER SCRIPTS & MENUS ---
--- ------------------------------------------------------------------------------
-
--- Theme & UI Toggles
-hl.bind(mainMod .. " + V",         hl.dsp.exec_cmd("~/.config/hypr/scripts/clipboard.sh"))
-hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("~/.config/hypr/scripts/notification_center.sh toggle"))
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("~/.config/hypr/scripts/notification_center.sh toggle"))
-hl.bind(mainMod .. " + ALT + T",   hl.dsp.exec_cmd("~/.config/hypr/scripts/toggle_theme.sh"))
-hl.bind(mainMod .. " + D",         hl.dsp.exec_cmd("~/.config/hypr/scripts/floating_menu.sh"))
 
 -- ------------------------------------------------------------------------------
 -- --- HARDWARE CONTROLS ---

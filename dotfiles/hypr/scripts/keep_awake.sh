@@ -24,6 +24,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./lib_ui.sh
+source "$SCRIPT_DIR/lib_ui.sh"
 STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/keep_awake"
 if ! mkdir -p "$STATE_DIR" 2>/dev/null; then
     STATE_DIR="/tmp/keep-awake-${UID:-1000}"
@@ -366,11 +368,7 @@ prompt_custom_duration() {
     # Override theme to disable listview and render a clean, compact single-line input prompt dialog
     local theme_override='mainbox { children: [ "inputbar", "message" ]; spacing: 10px; padding: 20px; } listview { enabled: false; } entry { placeholder: "e.g. 45m, 90m, 1h30m, 3h"; }'
 
-    custom=$(echo "" | rofi -dmenu \
-        -p "󱎫 Duration" \
-        -mesg "  Enter duration (e.g. 45m, 90m, 1h30m, 3h) & press Enter:" \
-        -theme "$ROFI_THEME" \
-        -theme-str "$theme_override") || true
+    custom=$(echo "" | rofi_dmenu_themed "󱎫 Duration" "  Enter duration (e.g. 45m, 90m, 1h30m, 3h) & press Enter:" "$ROFI_THEME" -theme-str "$theme_override") || true
 
     custom="$(echo "$custom" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
@@ -413,10 +411,7 @@ custom_duration_menu() {
 󰄬  Type Custom Duration (e.g. 45m, 1h30m)..."
 
     local choice
-    choice=$(echo -e "$options" | rofi -dmenu -i \
-        -p "󱎫 Custom Duration" \
-        -mesg "  Select duration or type custom (e.g. 45m, 90m, 1h30m, 3h):" \
-        -theme "$ROFI_THEME") || true
+    choice=$(echo -e "$options" | rofi_dmenu_themed "󱎫 Custom Duration" "  Select duration or type custom (e.g. 45m, 90m, 1h30m, 3h):" "$ROFI_THEME") || true
 
     [[ -z "$choice" ]] && return 0
 
@@ -501,10 +496,7 @@ show_menu() {
 󰄬  Set Custom Duration...
 󰌍  Cancel"
 
-        choice=$(echo -e "$options" | rofi -dmenu -i \
-            -p "󰅶 Keep Awake" \
-            -mesg "  Active · ${remaining_human} remaining (until ${end_time_human}) · Display turns off normally" \
-            -theme "$ROFI_THEME") || true
+        choice=$(echo -e "$options" | rofi_dmenu_themed "󰅶 Keep Awake" "  Active · ${remaining_human} remaining (until ${end_time_human}) · Display turns off normally" "$ROFI_THEME") || true
 
         case "$choice" in
             *"Disable"*)
@@ -548,10 +540,7 @@ show_menu() {
 󰄬  Custom Duration (e.g. 45m, 3h)...
 󰌍  Cancel"
 
-        choice=$(echo -e "$options" | rofi -dmenu -i \
-            -p "󰅶 Keep Awake" \
-            -mesg "  Prevent system sleep temporarily · Display will still turn off normally on idle" \
-            -theme "$ROFI_THEME") || true
+        choice=$(echo -e "$options" | rofi_dmenu_themed "󰅶 Keep Awake" "  Prevent system sleep temporarily · Display will still turn off normally on idle" "$ROFI_THEME") || true
 
         case "$choice" in
             *"15 Minutes"*)

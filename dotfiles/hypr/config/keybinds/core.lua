@@ -39,11 +39,11 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + T",      hl.dsp.window.pin())
 hl.bind(mainMod .. " + BackSpace", hl.dsp.window.center())
 
--- Fullscreen & Maximize Modes (Win + Up = Maximize, Win + Down = Restore)
-hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind(mainMod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
-hl.bind(mainMod .. " + Up",     hl.dsp.window.fullscreen({ mode = "maximized", action = "set" }))
-hl.bind(mainMod .. " + Down",   hl.dsp.window.fullscreen({ mode = "maximized", action = "unset" }))
+-- Fullscreen & Maximize Modes (Win + Alt + Up = Maximize, Win + Alt + Down = Restore)
+hl.bind(mainMod .. " + F",          hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind(mainMod .. " + ALT + F",    hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
+hl.bind(mainMod .. " + ALT + Up",   hl.dsp.window.fullscreen({ mode = "maximized", action = "set" }))
+hl.bind(mainMod .. " + ALT + Down", hl.dsp.window.fullscreen({ mode = "maximized", action = "unset" }))
 
 -- Layout Control
 hl.bind(mainMod .. " + P",      hl.dsp.window.pseudo())
@@ -101,7 +101,7 @@ end
 
 -- Special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + ALT + S",   hl.dsp.window.move({ workspace = "special:magic" }))
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

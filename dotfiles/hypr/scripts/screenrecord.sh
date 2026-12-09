@@ -7,6 +7,10 @@
 
 set -euo pipefail
 
+_REC_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./lib_ui.sh
+source "$_REC_SCRIPT_DIR/lib_ui.sh"
+
 # ------------------------------------------------------------------------------
 # Early Help Display (read-only, no dependencies or side effects needed)
 # ------------------------------------------------------------------------------
@@ -466,11 +470,7 @@ show_rofi_menu() {
     fi
 
     local choice
-    if [[ -f "$rofi_theme" ]]; then
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰑋 Screen Recorder" -mesg "  GPU Screen Recorder Control" -theme "$rofi_theme" 2>/dev/null)" || exit 0
-    else
-        choice="$(echo -e "$options" | rofi -dmenu -i -p "󰑋 Screen Recorder" 2>/dev/null)" || exit 0
-    fi
+    choice="$(echo -e "$options" | rofi_dmenu_themed "󰑋 Screen Recorder" "  GPU Screen Recorder Control" "$rofi_theme")" || exit 0
 
     [[ -z "$choice" ]] && exit 0
 

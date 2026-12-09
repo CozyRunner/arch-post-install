@@ -5,7 +5,7 @@
 # Designed for Hyprland + Waybar
 # ──────────────────────────────────────────────────────────────────────────────
 
-set -u
+set -euo pipefail
 
 # Escape characters for JSON & Pango markup
 escape_pango() {

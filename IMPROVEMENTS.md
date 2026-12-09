@@ -7,7 +7,7 @@ Prioritized list of defects and structural improvements identified during a full
 Every entry cites `file:line` and, where the defect is behavioural, a concrete reproduction or measurement so it can be confirmed without re-reading the whole engine.
 
 **Historical baseline (initial review):** `make test` passed 5/5 suites, 66 assertions, ~3m33s.  
-**Current test coverage:** 6/6 suites, 189 assertions (`test_regressions.sh`: 123, `test_framework.sh`: 14, `test_cli.sh`: 9, `test_json.sh`: 5, `test_categories.sh`: 8, `test_plan.sh`: 30).
+**Current test coverage:** 6/6 suites, 200 assertions (`test_regressions.sh`: 133, `test_framework.sh`: 14, `test_cli.sh`: 9, `test_json.sh`: 5, `test_categories.sh`: 8, `test_plan.sh`: 31).
 
 ---
 
@@ -40,9 +40,9 @@ Items 1–11 shared a root cause worth naming: the engine *failed silently*. A m
 | 19 | Missing glassmorphism Alacritty themes | Added `glassmorphism-dark.toml` and `glassmorphism-light.toml` |
 | 20 | Documentation drift & stale paths | Synced `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md` |
 
-`tests/test_regressions.sh` (123 assertions) locks these behaviours in. Full suite covers **6/6 suites, 189 assertions**.
+`tests/test_regressions.sh` (133 assertions) locks these behaviours in. Full suite covers **6/6 suites, 200 assertions**.
 
-**Still open:** Only 2 standalone test-fixture checkboxes remain under [Regression tests to add](#regression-tests-to-add) (pristine `pacman.conf` `CHANGE` test and explicit planner summary arithmetic assertion).
+**Still open:** None — items 1–20, all regression-test fixtures, and desktop/UX hardening items below are complete.
 
 ### Notable finding during this pass
 
@@ -394,10 +394,10 @@ Every P0/P1 bug above is cheap to test for. Adding these fixtures would have cau
 
 - [x] **No-`yq` fixture** — covered by `tests/test_regressions.sh:71-148` (verifies `packages.pacman`/`user.groups`/`services` populate with `yq`, and verifies `require_yaml_parser` and CLI commands exit `4` when `yq` is hidden via restricted `PATH`); `.github/workflows/lint.yml:18` installs both `jq` and `yq`.
 - [x] **Regular-file dotfile** — covered by `tests/test_regressions.sh:149-215` (creates a regular file, directory, and stale symlink under `$HOME/.config/<app>`, deploys, and verifies backup preservation and symlink creation).
-- [ ] **Pristine `pacman.conf`** — assert `plan` reports pacman tuning as `CHANGE`, not `NOOP` (currently `tests/test_plan.sh:312-326` checks `/etc/pacman.conf` checksum safety only).
+- [x] **Pristine `pacman.conf`** — covered by `tests/test_regressions.sh` (`PACMAN_CONF_PATH` fixture verifies `plan_discover_system` classifies stock `#Color`/`#ParallelDownloads` config as `UPDATE` and tuned config as `NOOP`).
 - [x] **Doctor-fix failure** — covered by `tests/test_regressions.sh:426-452` (verifies `run_doctor_fix` returns `1` on failed remediation and `0` when all pass).
 - [x] **`plan --no-color`** — covered by `tests/test_plan.sh:64-67` (asserts clean exit and no ANSI escape sequences).
-- [ ] **Summary arithmetic** — assert `changes + already_satisfied + skipped == total_operations` in `arch-postinstall plan --json`.
+- [x] **Summary arithmetic** — covered by `tests/test_plan.sh:299-300` (asserts `summary.changes + summary.already_satisfied + summary.skipped == summary.total_operations`).
 - [x] **JSON escaping** — covered by `tests/test_regressions.sh:908-937` (tests multi-line strings with quotes, backslashes, and tabs across `json_escape`, `json_escape_var`, and the `sed` fallback, validated with `jq`).
 
 ---
@@ -408,7 +408,10 @@ Every P0/P1 bug above is cheap to test for. Adding these fixtures would have cau
 - [x] **Package drift & backup hygiene (`lib/drift.sh`, `modules/dotfiles.sh`):** Added `arch-postinstall drift` (`--json`, `--export`) / `make drift` for detecting undeclared native/AUR packages, plus `prune_dotfile_backups()` / `make clean-backups` retaining the newest 3 `~/.config-backup-*` snapshots.
 - [x] **Flatpak & desktop runtime hardening (`modules/flatpak.sh`, `scripts/check/packages.sh`, `scripts/check/desktop.sh`, `dotfiles/hypr/scripts/power_profile.sh`):** Hardened Flatpak execution with `run_logged`, `FLATPAK_SCOPE`, `configure_flatpak_overrides`, Flathub checks, `flatpak` fix-command allowlisting, `nwg-displays`, `powerprofilesctl` UI switcher, and `playerctl -a pause` on sleep.
 - [x] **Out-of-tree runtime caches (`~/.cache/hypr/hyprpaper-state.conf`, `~/.cache/arch-theme/`):** Theme switching and WonderWall wallpaper persistence write active outputs outside `dotfiles/` (with Rofi `-theme-str` overrides and relative `globinclude runtime-theme*.conf` in `dotfiles/kitty/kitty.conf` + `.gitignore` rules) so runtime state never dirties Git.
-- [x] **Expanded static checks (`Makefile` `lint`):** Validates `bash -n`, `tests/lint_check_slots.sh`, YAML (`yq`), JSON (`jq`), Lua (`luac -p`), Rofi themes (`rofi -dump-theme`), and Kitty config (`kitty +runpy`).
+- [x] **Expanded static checks (`Makefile` `lint`, `test-fast`):** Validates `bash -n` (including Waybar scripts), `tests/lint_check_slots.sh`, YAML (`yq`), JSON (`jq`), Lua (`luac -p`), Fish (`fish -n`), Rofi themes (`rofi -dump-theme`), and Kitty config (`kitty +runpy`), alongside a fast `make test-fast` unit/CLI target.
+- [x] **Shared UI helpers & Rofi theme consistency (`dotfiles/hypr/scripts/lib_ui.sh`):** Deduplicated `launch_term()` across 4 launchers, provided `rofi_dmenu_themed()` with cached `rofi-colors.rasi` injection for all Rofi menus (`keep_awake.sh`, `screenshot.sh`, `ocr_extract.sh`, `screenrecord.sh`, `waybar/scripts/clipboard.sh`), and consolidated Waybar's `power_menu.sh` wrapper.
+- [x] **Keybinding conflict cleanup & offline manuals (`dotfiles/hypr/config/keybinds/*.lua`, `dotfiles/hypr/manuals/`):** Resolved `SUPER + Up/Down`, `SUPER + SHIFT + C`, and `SUPER + ALT + S` collisions plus 6 redundant duplicate bindings (enforced by a regression test), added `glow` + 4 offline manuals, and bound `SUPER + K` / `SUPER + ALT + M`.
+- [x] **Waybar portability, Fish startup & strict shell hygiene (`dotfiles/waybar/`, `dotfiles/fish/config.fish`, `scripts/setup_kwallet.sh`):** Removed hardcoded `hwmon4` path in Waybar `temperature`, removed duplicate `vfox` activation in `fish/config.fish`, and added `set -euo pipefail` across `scripts/setup_kwallet.sh` and Waybar helper scripts.
 
 ---
 

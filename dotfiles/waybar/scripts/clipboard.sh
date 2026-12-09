@@ -33,6 +33,11 @@ if [[ ! -f "$OCR_SCRIPT" ]]; then
     [[ -f "$REPO_OCR" ]] && OCR_SCRIPT="$REPO_OCR"
 fi
 
+_LIB_UI="${CONFIG_DIR}/hypr/scripts/lib_ui.sh"
+[[ -f "$_LIB_UI" ]] || _LIB_UI="$(cd "$SCRIPT_DIR/../../hypr/scripts" 2>/dev/null && pwd || true)/lib_ui.sh"
+# shellcheck source=../../hypr/scripts/lib_ui.sh
+[[ -f "$_LIB_UI" ]] && source "$_LIB_UI"
+
 update_waybar() {
     pkill -RTMIN+9 waybar 2>/dev/null || true
 }
@@ -117,7 +122,9 @@ case "${1:-status}" in
 
     --wipe)
         confirm="Yes"
-        if command -v rofi &>/dev/null && [[ -f "$ROFI_THEME" ]]; then
+        if command -v rofi &>/dev/null && declare -F rofi_dmenu_themed &>/dev/null; then
+            confirm=$(echo -e "No\nYes" | rofi_dmenu_themed "󰗨 Clear All Clipboard History?" "" "$ROFI_THEME") || true
+        elif command -v rofi &>/dev/null && [[ -f "$ROFI_THEME" ]]; then
             confirm=$(echo -e "No\nYes" | rofi -dmenu -theme "$ROFI_THEME" -p "󰗨 Clear All Clipboard History?")
         elif command -v rofi &>/dev/null; then
             confirm=$(echo -e "No\nYes" | rofi -dmenu -p "󰗨 Clear All Clipboard History?")
@@ -144,7 +151,9 @@ case "${1:-status}" in
         fi
 
         action=""
-        if command -v rofi &>/dev/null && [[ -f "$ROFI_THEME" ]]; then
+        if command -v rofi &>/dev/null && declare -F rofi_dmenu_themed &>/dev/null; then
+            action=$(echo -e "$menu_items" | rofi_dmenu_themed "󰅍 Clipboard Menu" "" "$ROFI_THEME") || true
+        elif command -v rofi &>/dev/null && [[ -f "$ROFI_THEME" ]]; then
             action=$(echo -e "$menu_items" | rofi -dmenu -theme "$ROFI_THEME" -p "󰅍 Clipboard Menu")
         elif command -v rofi &>/dev/null; then
             action=$(echo -e "$menu_items" | rofi -dmenu -p "󰅍 Clipboard Menu")

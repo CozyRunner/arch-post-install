@@ -1229,6 +1229,89 @@ PYEOF
             fish -c "set -g fish_color_command '#71f79f'; source '${ROOT_DIR}/dotfiles/fish/conf.d/aliases.fish'; source '${ROOT_DIR}/dotfiles/fish/conf.d/theme.fish'; printf '%s|%s|%s' \"\$fish_color_command\" \"\$fish_color_normal\" \"\$fish_color_autosuggestion\"" 2>/dev/null || true)"
         assert_eq "#0052a8|#18181b|#4b5563" "${fish_light_vals}" "Fish theme hook sets dark command/normal/autosuggestion colors in light mode"
     fi
+
+    # 12. glow package, keybinding guide & user manuals integration
+    if yq -r '.packages.pacman[]' "${ROOT_DIR}/config/hyprland.yaml" | grep -qx "glow"; then
+        ok
+    else
+        fail "config/hyprland.yaml declares glow under packages.pacman"
+    fi
+
+    manuals_list="$("${ROOT_DIR}/dotfiles/hypr/scripts/manuals.sh" --list 2>&1 || true)"
+    if [[ -s "${ROOT_DIR}/dotfiles/hypr/manuals/keybindings.md" && \
+          -s "${ROOT_DIR}/dotfiles/hypr/manuals/user-manual.md" && \
+          -s "${ROOT_DIR}/dotfiles/hypr/manuals/theming-wallpapers.md" && \
+          -s "${ROOT_DIR}/dotfiles/hypr/manuals/cli-and-tui-guide.md" ]] && \
+       grep -q "keybindings.md" <<< "${manuals_list}" && \
+       grep -q "manuals.sh keybindings" "${ROOT_DIR}/dotfiles/hypr/config/keybinds/personal.lua" && \
+       grep -q "manuals.sh" "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh" && \
+       grep -q "glow|" "${ROOT_DIR}/dotfiles/hypr/scripts/tui_app.sh"; then
+        ok
+    else
+        fail "User manuals, manuals.sh, keybinds, Control Center, and TUI hub wired properly"
+    fi
+
+    if command -v glow &>/dev/null; then
+        mkdir -p "${TMP_DIR}/glow_cfg"
+        if XDG_CONFIG_HOME="${TMP_DIR}/glow_cfg" glow -s light -w 80 "${ROOT_DIR}/dotfiles/hypr/manuals/keybindings.md" >/dev/null 2>&1; then
+            ok
+        else
+            fail "glow renders keybindings.md cleanly in light mode"
+        fi
+    fi
+
+    # 13. Pristine stock pacman.conf triggers UPDATE (not NOOP); tuned pacman.conf triggers NOOP
+    cat > "${TMP_DIR}/stock_pacman.conf" << 'PACMAN_STOCK'
+[options]
+#Color
+#ParallelDownloads = 5
+#VerbosePkgLists
+PACMAN_STOCK
+    cat > "${TMP_DIR}/tuned_pacman.conf" << 'PACMAN_TUNED'
+[options]
+Color
+ILoveCandy
+ParallelDownloads = 5
+VerbosePkgLists
+PACMAN_TUNED
+    pacman_plan_ok="$(
+        set +u
+        source "${ROOT_DIR}/lib/common.sh" >/dev/null 2>&1
+        source "${ROOT_DIR}/lib/checks.sh" >/dev/null 2>&1
+        source "${ROOT_DIR}/lib/planner.sh" >/dev/null 2>&1
+        PACMAN_CONF_PATH="${TMP_DIR}/stock_pacman.conf"
+        export PACMAN_CONF_PATH
+        PLAN_RECORDS=(); PLAN_TOTAL=0; PLAN_CHANGES=0; PLAN_SATISFIED=0; PLAN_SKIPPED=0; PLAN_SAFE=0; PLAN_CAUTION=0; PLAN_DESTRUCTIVE=0
+        plan_discover_system "${ROOT_DIR}/config/base.yaml"
+        stock_op=""
+        for rec in "${PLAN_RECORDS[@]}"; do
+            IFS="${CHECK_FIELD_SEP}" read -r op sub res _ <<< "${rec}"
+            [[ "${res}" == "pacman configuration" ]] && stock_op="${op}"
+        done
+        PACMAN_CONF_PATH="${TMP_DIR}/tuned_pacman.conf"
+        export PACMAN_CONF_PATH
+        PLAN_RECORDS=(); PLAN_TOTAL=0; PLAN_CHANGES=0; PLAN_SATISFIED=0; PLAN_SKIPPED=0; PLAN_SAFE=0; PLAN_CAUTION=0; PLAN_DESTRUCTIVE=0
+        plan_discover_system "${ROOT_DIR}/config/base.yaml"
+        tuned_op=""
+        for rec in "${PLAN_RECORDS[@]}"; do
+            IFS="${CHECK_FIELD_SEP}" read -r op sub res _ <<< "${rec}"
+            [[ "${res}" == "pacman configuration" ]] && tuned_op="${op}"
+        done
+        printf '%s|%s' "${stock_op}" "${tuned_op}"
+    )"
+    assert_eq "UPDATE|NOOP" "${pacman_plan_ok}" "Planner classifies pristine pacman.conf as UPDATE and tuned as NOOP"
+
+    # 14. Zero duplicate hl.bind() key chords across Hyprland keybind Lua files
+    dup_binds="$(grep -h 'hl\.bind(' "${ROOT_DIR}/dotfiles/hypr/config/keybinds/"*.lua | sed -E 's/.*hl\.bind\(([^,]+),.*/\1/' | tr -d ' ' | sort | uniq -d)"
+    assert_eq "" "${dup_binds}" "No duplicate Hyprland keybindings across keybinds/*.lua"
+
+    # 15. Shared lib_ui.sh sources cleanly and fish/config.fish avoids duplicate vfox calls
+    if bash -c "source '${ROOT_DIR}/dotfiles/hypr/scripts/lib_ui.sh'; declare -F launch_term >/dev/null && declare -F rofi_dmenu_themed >/dev/null" && \
+       ! grep -q 'vfox activate fish' "${ROOT_DIR}/dotfiles/fish/config.fish"; then
+        ok
+    else
+        fail "lib_ui.sh provides shared UI helpers and fish/config.fish avoids duplicate vfox calls"
+    fi
 }
 
 

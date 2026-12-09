@@ -9,33 +9,18 @@
 #   tui_app.sh <app_name> [args...]  # Launch specific TUI app in floating term
 #
 # Supported apps:
-#   spm, btop, htop, yazi, superfile, lazygit, lazydocker,
+#   spm, btop, htop, yazi, superfile, lazygit, lazydocker, glow,
 #   calcure, tui-journal, ncdu, dust, posting, wiremix, impala, bluetui, zellij
 
 set -euo pipefail
 
 TERM_APP="${TERMINAL:-kitty}"
 ROFI_THEME="${ROFI_THEME:-$HOME/.config/rofi/floating-menu.rasi}"
+_TUI_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# ── Launch terminal application with proper flags and detached execution ──
-launch_term() {
-    local title="$1"
-    local class="$2"
-    shift 2
-
-    local term_bin
-    term_bin="$(command -v "$TERM_APP" 2>/dev/null || command -v kitty 2>/dev/null || command -v alacritty 2>/dev/null || echo "kitty")"
-
-    if [[ "$term_bin" == *"alacritty"* ]]; then
-        "$term_bin" --title "$title" --class "$class" -e "$@" & disown
-    elif [[ "$term_bin" == *"foot"* ]]; then
-        "$term_bin" --title "$title" --app-id "$class" "$@" & disown
-    elif [[ "$term_bin" == *"ghostty"* ]]; then
-        "$term_bin" --title="$title" --class="$class" -e "$@" & disown
-    else
-        "$term_bin" --title "$title" --class "$class" "$@" & disown
-    fi
-}
+# ── Shared UI helpers ───────────────────────────────────────────────────
+# shellcheck source=./lib_ui.sh
+source "$_TUI_SCRIPT_DIR/lib_ui.sh"
 
 # ── Notify when tool is missing ─────────────────────────────────────────
 notify_missing() {
@@ -185,9 +170,24 @@ run_app() {
                 notify_missing "Zellij" "zellij" "pacman"
             fi
             ;;
+        glow|manuals)
+            if command -v glow &>/dev/null; then
+                local manuals_script
+                manuals_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/manuals.sh"
+                if [[ -x "$manuals_script" ]]; then
+                    bash "$manuals_script" browse
+                else
+                    local docs_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/manuals"
+                    [[ -d "$docs_dir" ]] || docs_dir="."
+                    launch_term "Markdown Manuals (Glow)" "large-floating-term" glow -t "$docs_dir" "$@"
+                fi
+            else
+                notify_missing "Glow" "glow" "pacman"
+            fi
+            ;;
         *)
             echo "Unknown TUI application: $app" >&2
-            echo "Available: spm, btop, htop, yazi, superfile, lazygit, lazydocker, calcure, tjournal, ncdu, dust, posting, wiremix, impala, bluetui, zellij" >&2
+            echo "Available: spm, btop, htop, yazi, superfile, lazygit, lazydocker, glow, calcure, tjournal, ncdu, dust, posting, wiremix, impala, bluetui, zellij" >&2
             exit 1
             ;;
     esac
@@ -207,13 +207,11 @@ show_menu() {
 󰓃  Audio Mixer (WireMix)
 󰖩  Network Manager (Impala)
 󰂯  Bluetooth Devices (Bluetui)
-󰆍  Multiplexer (Zellij)"
+󰆍  Multiplexer (Zellij)
+󰂺  Markdown Manuals (Glow)"
 
     local choice=""
-    choice=$(echo -e "$options" | rofi -dmenu -i \
-        -p "💻 TUI Apps" \
-        -mesg "  Interactive Terminal User Interfaces" \
-        -theme "$ROFI_THEME") || true
+    choice=$(echo -e "$options" | rofi_dmenu_themed "💻 TUI Apps" "  Interactive Terminal User Interfaces" "$ROFI_THEME") || true
 
     [[ -z "$choice" ]] && exit 0
 
@@ -256,6 +254,9 @@ show_menu() {
             ;;
         *"Multiplexer"*|*"Zellij"*)
             run_app zellij
+            ;;
+        *"Markdown Manuals"*|*"Glow"*)
+            run_app glow
             ;;
     esac
 }

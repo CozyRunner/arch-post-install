@@ -16,26 +16,10 @@ set -euo pipefail
 TERM_APP="${TERMINAL:-kitty}"
 WINDOW_TITLE="Simple Package Manager (SPM)"
 WINDOW_CLASS="large-floating-term"
+_SPM_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# ── Launch terminal application with proper flags and detached execution ──
-launch_term() {
-    local title="$1"
-    local class="$2"
-    shift 2
-
-    local term_bin
-    term_bin="$(command -v "$TERM_APP" 2>/dev/null || command -v kitty 2>/dev/null || command -v alacritty 2>/dev/null || echo "kitty")"
-
-    if [[ "$term_bin" == *"alacritty"* ]]; then
-        "$term_bin" --title "$title" --class "$class" -e "$@" & disown
-    elif [[ "$term_bin" == *"foot"* ]]; then
-        "$term_bin" --title "$title" --app-id "$class" "$@" & disown
-    elif [[ "$term_bin" == *"ghostty"* ]]; then
-        "$term_bin" --title="$title" --class="$class" -e "$@" & disown
-    else
-        "$term_bin" --title "$title" --class "$class" "$@" & disown
-    fi
-}
+# shellcheck source=./lib_ui.sh
+source "$_SPM_SCRIPT_DIR/lib_ui.sh"
 
 # ── Check if SPM binary exists ──────────────────────────────────────────
 if command -v spm &>/dev/null; then
