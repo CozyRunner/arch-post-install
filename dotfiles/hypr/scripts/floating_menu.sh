@@ -60,11 +60,11 @@ $theme_label
 󰋩  Change Wallpaper
 󰖟  WonderWall (Browse & Download)
 󰏘  GTK Settings (nwg-look)
-  Preview Theme Colors
-🔄  Sync Theme (All Components)"
+󰈈  Preview Theme Colors
+󰑐  Sync Theme (All Components)"
 
     local choice
-    choice=$(rofi_menu "🎨 Appearance" "Control Center › Appearance" "$options")
+    choice=$(rofi_menu "󰏘 Appearance" "Control Center › Appearance" "$options")
     [[ -z "$choice" ]] && exit 0
 
     case "$choice" in
@@ -117,7 +117,7 @@ menu_controls() {
 󰅍  Clipboard History"
 
     local choice
-    choice=$(rofi_menu "📡 Controls" "Control Center › Quick Controls" "$options")
+    choice=$(rofi_menu "󰒓 Controls" "Control Center › Quick Controls" "$options")
     [[ -z "$choice" ]] && exit 0
 
     case "$choice" in
@@ -191,7 +191,7 @@ menu_system() {
 󰍹  About This PC"
 
     local choice
-    choice=$(rofi_menu "📦 System" "Control Center › System & Maintenance" "$options")
+    choice=$(rofi_menu "󰏗 System" "Control Center › System & Maintenance" "$options")
     [[ -z "$choice" ]] && exit 0
 
     case "$choice" in
@@ -249,7 +249,7 @@ menu_tui() {
 󰂺  Markdown Manuals (Glow)"
 
     local choice
-    choice=$(rofi_menu "💻 TUI Apps" "Control Center › TUI Applications" "$options")
+    choice=$(rofi_menu "󰆍 TUI Apps" "Control Center › TUI Applications" "$options")
     [[ -z "$choice" ]] && exit 0
 
     case "$choice" in
@@ -421,16 +421,16 @@ menu_power() {
 # Root Control Center Menu
 # ------------------------------------------------------------------------------
 main_menu() {
-    local root_options="🎨  Appearance & Theming
-📡  Quick Controls & Devices
-📦  System & Maintenance
-💻  TUI Applications
-📚  Keybindings & User Manuals
+    local root_options="󰏘  Appearance & Theming
+󰒓  Quick Controls & Devices
+󰏗  System & Maintenance
+󰆍  TUI Applications
+󰂺  Keybindings & User Manuals
   Configuration & Dotfiles
   Power & Session"
 
     local selection
-    selection=$(rofi_menu "⚡ Quick Settings" "Hyprland Control Center" "$root_options")
+    selection=$(rofi_menu "󰍜 Quick Settings" "Hyprland Control Center" "$root_options")
     [[ -z "$selection" ]] && exit 0
 
     case "$selection" in

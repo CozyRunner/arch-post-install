@@ -38,7 +38,7 @@ message {
 textbox {
     background-color: transparent;
     text-color:       @fg-dim;
-    font:             "JetBrains Mono 11";
+    font:             "JetBrainsMono Nerd Font 11";
     vertical-align:   0.5;
 }
 
@@ -68,7 +68,7 @@ textbox-prompt-colon {
     border-radius:    50px;
     background-color: @bg-sel;
     text-color:       @accent;
-    font:             "JetBrainsMono Nerd Font Mono 15";
+    font:             "JetBrainsMono Nerd Font 15";
     vertical-align:   0.5;
 }
 
@@ -83,7 +83,7 @@ entry {
     cursor:           text;
     placeholder:      "buscar tema...";
     placeholder-color: @fg-dim;
-    font:             "JetBrains Mono 13";
+    font:             "JetBrainsMono Nerd Font 13";
     vertical-align:   0.5;
 }
 
@@ -133,5 +133,5 @@ element-text {
     background-color: transparent;
     text-color:       @fg;
     vertical-align:   0.5;
-    font:             "JetBrainsMono Nerd Font Mono 13";
+    font:             "JetBrainsMono Nerd Font 13";
 }

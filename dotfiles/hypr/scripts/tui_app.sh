@@ -211,7 +211,7 @@ show_menu() {
 󰂺  Markdown Manuals (Glow)"
 
     local choice=""
-    choice=$(echo -e "$options" | rofi_dmenu_themed "💻 TUI Apps" "  Interactive Terminal User Interfaces" "$ROFI_THEME") || true
+    choice=$(echo -e "$options" | rofi_dmenu_themed "󰆍 TUI Apps" "  Interactive Terminal User Interfaces" "$ROFI_THEME") || true
 
     [[ -z "$choice" ]] && exit 0
 

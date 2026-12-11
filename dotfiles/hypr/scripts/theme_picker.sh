@@ -9,14 +9,14 @@ set -euo pipefail
 SCRIPTS_DIR="$HOME/.config/hypr/scripts"
 ROFI_CONFIG="$HOME/.config/rofi"
 
-options=" Catppuccin — Soothing pastel aesthetic
- Tokyo Night — Neon synthwave aesthetic
- Gruvbox — Retro warm earthy aesthetic
- Everforest — Soft natural green aesthetic
- Nord / Snow — Cool arctic ice aesthetic
- Rosé Pine — Dreamy pastel pink & lavender
- Glassmorphism — Frosted modern glass Lumina aesthetic
- Default — Classic clean desktop aesthetic"
+options="󰏘  Catppuccin — Soothing pastel aesthetic
+󰖔  Tokyo Night — Neon synthwave aesthetic
+󰖙  Gruvbox — Retro warm earthy aesthetic
+󰌪  Everforest — Soft natural green aesthetic
+󰖲  Nord / Snow — Cool arctic ice aesthetic
+󰸉  Rosé Pine — Dreamy pastel pink & lavender
+󰖟  Glassmorphism — Frosted modern glass Lumina aesthetic
+󰍹  Default — Classic clean desktop aesthetic"
 
 ROFI_COLOR_ARGS=()
 ROFI_CACHE_COLORS="${XDG_CACHE_HOME:-$HOME/.cache}/arch-theme/rofi-colors.rasi"
@@ -58,11 +58,11 @@ case "$selection" in
 esac
 
 # Ask mode: Dark or Light
-mode_options="🌑 Dark Variant
-☀️ Light Variant"
+mode_options="󰖔  Dark Variant
+󰖙  Light Variant"
 
 mode_selection=$(echo -e "$mode_options" | rofi -dmenu -i \
-  -p "🎨 Select Variant" \
+  -p "󰏘  Select Variant" \
   -theme "$ROFI_CONFIG/floating-menu.rasi" \
   "${ROFI_COLOR_ARGS[@]}") || true
 

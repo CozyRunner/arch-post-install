@@ -122,7 +122,7 @@ show_menu() {
     fi
 
     local choice=""
-    choice=$(echo -e "$options" | rofi_dmenu_themed "📚 Manuals" "  Select a guide to render in Glow (j/k scroll · / search · q quit)" "$ROFI_THEME") || true
+    choice=$(echo -e "$options" | rofi_dmenu_themed "󰂺 Manuals" "  Select a guide to render in Glow (j/k scroll · / search · q quit)" "$ROFI_THEME") || true
 
     [[ -z "$choice" ]] && exit 0
 

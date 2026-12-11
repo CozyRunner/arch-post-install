@@ -1312,6 +1312,22 @@ PACMAN_TUNED
     else
         fail "lib_ui.sh provides shared UI helpers and fish/config.fish avoids duplicate vfox calls"
     fi
+
+    # 16. Menu scripts and Rofi themes use consistent Nerd Font glyphs & fonts (no Color Emojis or non-Nerd fallbacks)
+    if ! grep -rnE '🎨|📡|📦|💻|📚|⚡|🔄|🌑|☀️' \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh" \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/tui_app.sh" \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/manuals.sh" \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/theme_picker.sh" \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/power_profile.sh" \
+            "${ROOT_DIR}/dotfiles/hypr/scripts/wonderwall.sh" >/dev/null 2>&1 && \
+       ! grep -qE '^  Preview Theme Colors|"  Preview Theme Colors' "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh" && \
+       ! grep -qE '" Catppuccin|^ Tokyo Night' "${ROOT_DIR}/dotfiles/hypr/scripts/theme_picker.sh" && \
+       ! grep -rnE 'font:[[:space:]]*"(JetBrains Mono[^a-zA-Z]|JetBrainsMono Nerd Font Mono)' "${ROOT_DIR}/dotfiles/rofi/"*.rasi >/dev/null 2>&1; then
+        ok
+    else
+        fail "Menu scripts and Rofi themes use consistent Nerd Font glyphs and JetBrainsMono Nerd Font families"
+    fi
 }
 
 

@@ -4,6 +4,16 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-11]
+
+### Fixed
+- `dotfiles/hypr/scripts/{floating_menu,theme_picker,tui_app,manuals}.sh`:
+  - Standardized all Rofi menu items and prompts onto crisp monochrome Nerd Font glyphs (`󰏘`, `󰒓`, `󰏗`, `󰆍`, `󰂺`, `󰍜`, `󰈈`, `󰑐`, `󰖔`, `󰖙`), removing mixed Color Emojis and adding missing leading icons for `Preview Theme Colors`, `theme_picker.sh` schemes, and variant prompts.
+- `dotfiles/rofi/{launchpad,modern,theme-picker,wallpaper-grid,wallpaper-picker}.rasi`:
+  - Unified `font:` declarations to `"JetBrainsMono Nerd Font ..."` (replacing plain `"JetBrains Mono ..."` and shrunk `"JetBrainsMono Nerd Font Mono ..."`) so Nerd Font PUA glyphs render cleanly without fallback/sizing mismatch.
+- `tests/test_regressions.sh`:
+  - Added regression guard verifying menu scripts and Rofi `.rasi` themes avoid Color Emojis, missing item icons, and non-Nerd/Mono JetBrains font declarations.
+
 ## [2026-12-09]
 
 ### Added
