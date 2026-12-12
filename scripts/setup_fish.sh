@@ -15,24 +15,24 @@ if ! command -v fish &>/dev/null; then
     sudo pacman -S --needed --noconfirm fish
 fi
 
-# Set Fish as default shell
+# Set Fish as default shell (via sudo to avoid interactive PAM password prompt)
 fish_path="$(command -v fish)"
 if [[ -n "${fish_path}" && "$(getent passwd "${USER}" | cut -d: -f7)" != "${fish_path}" ]]; then
     echo "[INFO] Setting Fish as default shell..."
-    chsh -s "${fish_path}"
+    sudo chsh -s "${fish_path}" "${USER}"
     echo "[OK] Default shell changed to Fish."
 else
     echo "[OK] Fish is already the default shell."
 fi
 
-# Optional: Install Fisher (plugin manager) and some plugins
+# Optional: Install Fisher (plugin manager) if not already provided (e.g. base mode)
 if [[ ! -f "${HOME}/.config/fish/functions/fisher.fish" ]]; then
     echo "[INFO] Installing Fisher plugin manager..."
 
     fisher_dir="${HOME}/.config/fish"
     mkdir -p "${fisher_dir}/functions"
 
-    if curl -sL "${FISHER_URL}" -o "${fisher_dir}/functions/fisher.fish"; then
+    if curl -fsSL "${FISHER_URL}" -o "${fisher_dir}/functions/fisher.fish"; then
         echo "[OK] Fisher downloaded."
     else
         echo "[ERROR] Failed to download Fisher."

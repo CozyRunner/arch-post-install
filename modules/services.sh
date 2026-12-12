@@ -123,6 +123,7 @@ enable_services_from_config() {
     if [[ ${#failed[@]} -gt 0 ]]; then
         log_warn "${#failed[@]} unit(s) failed to enable: ${failed[*]}"
         log_warn "Re-run 'systemctl enable --now <unit>' once the cause is fixed."
+        declare -F record_install_warning &>/dev/null && record_install_warning "Services failed to enable: ${failed[*]}"
     fi
 }
 

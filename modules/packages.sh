@@ -63,6 +63,7 @@ install_packages_from_config() {
                 fi
             else
                 log_error "Some pacman packages failed to install"
+                declare -F record_install_warning &>/dev/null && record_install_warning "Pacman batch install failed (${config##*/})"
             fi
         else
             log_success "All pacman packages already installed"
@@ -78,7 +79,11 @@ install_packages_from_config() {
     done < <(yaml_list "${config}" "packages.aur")
 
     if [[ ${#aur_pkgs[@]} -gt 0 ]]; then
-        ensure_yay
+        if ! ensure_yay; then
+            log_warn "Skipping AUR packages because yay is unavailable"
+            declare -F record_install_warning &>/dev/null && record_install_warning "AUR packages skipped (yay unavailable)"
+            return 0
+        fi
         log_step "Installing ${#aur_pkgs[@]} AUR packages"
 
         local -a to_install=()
@@ -92,10 +97,34 @@ install_packages_from_config() {
 
         if [[ ${#to_install[@]} -gt 0 ]]; then
             log_info "Packages to install: ${to_install[*]}"
-            if run_logged yay -S --needed --noconfirm "${to_install[@]}"; then
+            if run_logged yay -S --needed --noconfirm --answerdiff None --answerclean None "${to_install[@]}"; then
                 log_success "AUR packages installed"
+            elif [[ ${#to_install[@]} -gt 1 ]]; then
+                # Isolate broken upstream PKGBUILDs so independent AUR packages
+                # still get installed instead of aborting as one batch.
+                log_warn "Batch AUR install failed; retrying ${#to_install[@]} packages individually..."
+                local -a failed_aur=()
+                local apkg
+                for apkg in "${to_install[@]}"; do
+                    if yay -Q "${apkg}" &>/dev/null; then
+                        continue
+                    fi
+                    if run_logged yay -S --needed --noconfirm --answerdiff None --answerclean None "${apkg}"; then
+                        log_success "Installed AUR package: ${apkg}"
+                    else
+                        log_warn "Failed AUR package: ${apkg}"
+                        failed_aur+=("${apkg}")
+                    fi
+                done
+                if [[ ${#failed_aur[@]} -gt 0 ]]; then
+                    log_warn "Failed AUR packages: ${failed_aur[*]}"
+                    declare -F record_install_warning &>/dev/null && record_install_warning "AUR failed: ${failed_aur[*]}"
+                else
+                    log_success "AUR packages installed via individual fallback"
+                fi
             else
-                log_warn "Some AUR packages may have failed"
+                log_warn "Failed AUR package: ${to_install[0]}"
+                declare -F record_install_warning &>/dev/null && record_install_warning "AUR failed: ${to_install[0]}"
             fi
         else
             log_success "All AUR packages already installed"

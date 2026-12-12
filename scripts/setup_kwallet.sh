@@ -2,6 +2,12 @@
 
 set -euo pipefail
 
+_KWALLET_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if ! declare -f log_step &>/dev/null; then
+    # shellcheck source=../modules/core.sh
+    source "${_KWALLET_ROOT}/modules/core.sh"
+fi
+
 # Configure PAM for KWallet auto-unlock
 log_step "Configuring PAM for KWallet"
 

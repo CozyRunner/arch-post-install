@@ -25,15 +25,51 @@ LOG_FILE="${LOG_DIR}/install-$(date +%Y%m%d-%H%M%S).log"
 VERBOSE=false
 # shellcheck disable=SC2034
 DRY_RUN=false
+# shellcheck disable=SC2034
+SKIP_UPDATE=false
+
+# Accumulated non-fatal warnings across modules so partial failures are
+# surfaced at the end of install.sh instead of being buried in scrollback.
+declare -a INSTALL_WARNINGS=()
+_SUDO_KEEPALIVE_PID=""
+
+record_install_warning() {
+    local msg="$1"
+    INSTALL_WARNINGS+=("${msg}")
+}
+
+start_sudo_keepalive() {
+    if [[ -n "${_SUDO_KEEPALIVE_PID}" ]] && kill -0 "${_SUDO_KEEPALIVE_PID}" 2>/dev/null; then
+        return 0
+    fi
+    # Refresh cached sudo credentials every 50s while parent PID is still alive.
+    (
+        local parent_pid="$$"
+        while kill -0 "${parent_pid}" 2>/dev/null; do
+            sudo -n true 2>/dev/null || exit 0
+            sleep 50 || exit 0
+        done
+    ) >/dev/null 2>&1 &
+    _SUDO_KEEPALIVE_PID=$!
+}
+
+stop_sudo_keepalive() {
+    if [[ -n "${_SUDO_KEEPALIVE_PID}" ]]; then
+        kill "${_SUDO_KEEPALIVE_PID}" 2>/dev/null || true
+        wait "${_SUDO_KEEPALIVE_PID}" 2>/dev/null || true
+        _SUDO_KEEPALIVE_PID=""
+    fi
+}
 
 # /**
 #  * cleanup_on_exit()
-#  * Handles script termination and logs errors if the exit code is non-zero.
+#  * Handles script termination, stops sudo keepalive, and logs errors if non-zero.
 #  */
 cleanup_on_exit() {
     local exit_code=$?
+    stop_sudo_keepalive
     if [[ ${exit_code} -ne 0 ]]; then
-        log_error "Script failed. Log saved to: ${LOG_FILE}"
+        log_error "Script failed (exit ${exit_code}). Log saved to: ${LOG_FILE}"
     fi
 }
 trap cleanup_on_exit EXIT
@@ -69,9 +105,21 @@ log_debug()   { [[ "${VERBOSE}" == true ]] && echo -e "${GRAY}[DEBUG]${NC}  $*" 
 #  * do NOT set pipefail, so that pattern silently inverts these decisions.
 #  */
 run_logged() {
-    local output rc=0
-    output="$("$@" 2>&1)" || rc=$?
-    [[ -n "${output}" ]] && printf '%s\n' "${output}" | tee -a "${LOG_FILE}"
+    local rc=0
+    local errexit_was=0
+    [[ $- == *e* ]] && errexit_was=1
+
+    # Stream output live via PIPESTATUS[0] without buffering long pacman/AUR
+    # builds in memory, while staying independent of caller pipefail settings.
+    set +e
+    if [[ -n "${LOG_FILE:-}" ]]; then
+        "$@" 2>&1 | tee -a "${LOG_FILE}"
+        rc="${PIPESTATUS[0]}"
+    else
+        "$@" 2>&1
+        rc=$?
+    fi
+    [[ ${errexit_was} -eq 1 ]] && set -e
     return "${rc}"
 }
 
@@ -192,14 +240,28 @@ source "${SCRIPT_DIR}/lib/yaml.sh"
 setup_core() {
     log_step "Updating system"
     check_internet || { log_error "Cannot proceed without internet"; exit 1; }
-    
-    # Update pacman databases and system
-    sudo pacman -Syu --noconfirm 2>&1 | tee -a "${LOG_FILE}"
-    
+
+    if [[ "${SKIP_UPDATE:-false}" == true ]]; then
+        log_warn "Skipping system upgrade (--skip-update)"
+        if ! run_logged sudo pacman -Sy --noconfirm; then
+            log_error "Failed to sync package databases"
+            return 1
+        fi
+    else
+        # Update pacman databases and system
+        if ! run_logged sudo pacman -Syu --noconfirm; then
+            log_error "System update failed"
+            return 1
+        fi
+    fi
+
     # Ensure yq is installed (used for YAML parsing)
     if ! command -v yq &>/dev/null; then
         log_info "yq not found, installing..."
-        sudo pacman -S --needed --noconfirm yq 2>&1 | tee -a "${LOG_FILE}"
+        if ! run_logged sudo pacman -S --needed --noconfirm yq; then
+            log_error "Failed to install yq"
+            return 1
+        fi
     fi
 
     log_success "System updated and core tools verified"
@@ -212,7 +274,10 @@ setup_core() {
 ensure_yay() {
     if ! command -v yay &>/dev/null; then
         log_info "yay not found, installing..."
-        bash "${SCRIPT_DIR}/scripts/install_yay.sh" 2>&1 | tee -a "${LOG_FILE}"
+        if ! run_logged bash "${SCRIPT_DIR}/scripts/install_yay.sh"; then
+            log_error "yay installation failed"
+            return 1
+        fi
     else
         log_success "yay is already installed"
     fi

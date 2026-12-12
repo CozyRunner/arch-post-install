@@ -40,7 +40,7 @@ setup_btrfs_snapshots() {
 
     if [[ ${#pkgs_to_install[@]} -gt 0 ]]; then
         log_info "Installing Snapper utilities: ${pkgs_to_install[*]}"
-        if ! run_logged pacman -S --needed --noconfirm "${pkgs_to_install[@]}"; then
+        if ! run_logged sudo pacman -S --needed --noconfirm "${pkgs_to_install[@]}"; then
             log_error "Failed to install Snapper utilities. Aborting snapshot setup."
             return 1
         fi
@@ -76,7 +76,7 @@ setup_btrfs_snapshots() {
             if [[ "${fs_type}" == "btrfs" ]] && command -v btrfs &>/dev/null; then
                 log_warn "/.snapshots is a mounted btrfs subvolume; removing via btrfs subvolume delete"
                 sudo umount /.snapshots 2>/dev/null || true
-                if ! run_logged btrfs subvolume delete /.snapshots; then
+                if ! run_logged sudo btrfs subvolume delete /.snapshots; then
                     log_error "Failed to remove existing /.snapshots subvolume. Aborting to avoid data loss."
                     return 1
                 fi
@@ -95,7 +95,7 @@ setup_btrfs_snapshots() {
             fi
         fi
 
-        if ! run_logged snapper -c root create-config /; then
+        if ! run_logged sudo snapper -c root create-config /; then
             log_error "Failed to create Snapper configuration for root"
             return 1
         fi
@@ -117,8 +117,12 @@ setup_btrfs_snapshots() {
     # Enable and start Snapper maintenance timers
     for timer in snapper-timeline.timer snapper-cleanup.timer; do
         if systemctl cat "${timer}" &>/dev/null; then
-            sudo systemctl enable --now "${timer}" 2>&1 | tee -a "${LOG_FILE}"
-            log_success "Enabled timer: ${timer}"
+            if run_logged sudo systemctl enable --now "${timer}"; then
+                log_success "Enabled timer: ${timer}"
+            else
+                log_warn "Failed to enable timer: ${timer}"
+                declare -F record_install_warning &>/dev/null && record_install_warning "Failed to enable ${timer}"
+            fi
         fi
     done
 

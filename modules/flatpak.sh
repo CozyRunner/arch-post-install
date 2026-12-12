@@ -76,6 +76,7 @@ install_flatpaks_from_config() {
             log_success "Flathub remote added"
         else
             log_warn "Failed to add Flathub remote"
+            declare -F record_install_warning &>/dev/null && record_install_warning "Flathub remote setup failed"
         fi
     fi
 
@@ -109,6 +110,7 @@ install_flatpaks_from_config() {
             log_success "Flatpak packages installed"
         else
             log_warn "Some Flatpak packages may have failed"
+            declare -F record_install_warning &>/dev/null && record_install_warning "Some Flatpak packages failed (${config##*/})"
         fi
     else
         log_success "All Flatpak packages already installed"

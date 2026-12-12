@@ -13,8 +13,12 @@
 setup_system_fonts() {
     log_step "Installing system fonts"
     if [[ -f "${SCRIPT_DIR}/scripts/fonts.sh" ]]; then
-        bash "${SCRIPT_DIR}/scripts/fonts.sh" 2>&1 | tee -a "${LOG_FILE}"
-        log_success "System fonts installed"
+        if run_logged bash "${SCRIPT_DIR}/scripts/fonts.sh"; then
+            log_success "System fonts installed"
+        else
+            log_warn "System fonts setup encountered errors"
+            declare -F record_install_warning &>/dev/null && record_install_warning "System fonts setup had errors"
+        fi
     else
         log_warn "fonts.sh script not found"
     fi
@@ -27,8 +31,12 @@ setup_system_fonts() {
 setup_system_shell() {
     log_step "Setting up system shell (Fish)"
     if [[ -f "${SCRIPT_DIR}/scripts/setup_fish.sh" ]]; then
-        bash "${SCRIPT_DIR}/scripts/setup_fish.sh" 2>&1 | tee -a "${LOG_FILE}"
-        log_success "System shell configured"
+        if run_logged bash "${SCRIPT_DIR}/scripts/setup_fish.sh"; then
+            log_success "System shell configured"
+        else
+            log_warn "Fish shell setup encountered errors"
+            declare -F record_install_warning &>/dev/null && record_install_warning "Fish shell setup had errors"
+        fi
     else
         log_warn "setup_fish.sh script not found"
     fi
@@ -49,8 +57,12 @@ apply_system_updates() {
 setup_kwallet() {
     log_step "Setting up KWallet"
     if [[ -f "${SCRIPT_DIR}/scripts/setup_kwallet.sh" ]]; then
-        bash "${SCRIPT_DIR}/scripts/setup_kwallet.sh" 2>&1 | tee -a "${LOG_FILE}"
-        log_success "KWallet setup complete"
+        if run_logged bash "${SCRIPT_DIR}/scripts/setup_kwallet.sh"; then
+            log_success "KWallet setup complete"
+        else
+            log_warn "KWallet PAM setup encountered errors"
+            declare -F record_install_warning &>/dev/null && record_install_warning "KWallet PAM setup had errors"
+        fi
     else
         log_warn "setup_kwallet.sh script not found"
     fi
@@ -121,7 +133,10 @@ setup_zram() {
 
     if ! pacman -Q zram-generator &>/dev/null; then
         log_info "Installing zram-generator..."
-        sudo pacman -S --needed --noconfirm zram-generator 2>&1 | tee -a "${LOG_FILE}"
+        if ! run_logged sudo pacman -S --needed --noconfirm zram-generator; then
+            log_error "Failed to install zram-generator"
+            return 1
+        fi
     fi
 
     local zram_conf="/etc/systemd/zram-generator.conf"
@@ -176,7 +191,10 @@ setup_firewall() {
 
     if ! pacman -Q ufw &>/dev/null; then
         log_info "Installing ufw..."
-        sudo pacman -S --needed --noconfirm ufw 2>&1 | tee -a "${LOG_FILE}"
+        if ! run_logged sudo pacman -S --needed --noconfirm ufw; then
+            log_error "Failed to install ufw"
+            return 1
+        fi
     fi
 
     # ── Preserve SSH access BEFORE applying the deny policy ───────────────────

@@ -32,6 +32,8 @@ fi
 # Global profile/confirmation defaults
 AUTO_YES="${AUTO_YES:-false}"
 PROFILE="${PROFILE:-hyprland}"
+PROFILE_EXPLICIT=false
+SKIP_CHECKLIST="${SKIP_CHECKLIST:-false}"
 
 # ── Help ──────────────────────────────────────
 show_help() {
@@ -46,6 +48,8 @@ Modes:
 Options:
   -p, --profile NAME  Target desktop profile (default: hyprland)
   -y, --yes           Non-interactive mode (skip confirmation prompt)
+  --skip-update       Run pacman -Sy without full -Syu system upgrade
+  --skip-checklist    Skip interactive pre-flight checklist output
   -v, --verbose       Enable verbose output
   -d, --dry-run       Show what would be done without executing
   -h, --help          Show this help message
@@ -75,12 +79,22 @@ while [[ $# -gt 0 ]]; do
             AUTO_YES=true
             shift
             ;;
+        --skip-update)
+            # shellcheck disable=SC2034
+            SKIP_UPDATE=true
+            shift
+            ;;
+        --skip-checklist)
+            SKIP_CHECKLIST=true
+            shift
+            ;;
         -p|--profile)
             if [[ -z "${2:-}" ]]; then
                 echo "Error: --profile requires a name argument" >&2
                 exit 3
             fi
             PROFILE="$2"
+            PROFILE_EXPLICIT=true
             shift 2
             ;;
         -h|--help)
@@ -208,9 +222,27 @@ show_execution_plan() {
     fi
 }
 
+# ── Validate Target Profile ──────────────────
+validate_profile() {
+    # `base` mode does not use a desktop profile unless -p/--profile was given.
+    if [[ "${MODE:-}" == "base" && "${PROFILE_EXPLICIT}" != true ]]; then
+        return 0
+    fi
+
+    if [[ ! -f "${CONFIG_DIR}/${PROFILE}.yaml" ]] && ! declare -f "setup_${PROFILE}" &>/dev/null; then
+        log_error "Unknown profile '${PROFILE}': neither ${CONFIG_DIR}/${PROFILE}.yaml nor setup_${PROFILE}() exists."
+        exit 3
+    fi
+}
+
 # ── Main ──────────────────────────────────────
 main() {
     show_banner
+
+    # Validate explicit profile before environment checks so typos fail fast
+    if [[ "${PROFILE_EXPLICIT}" == true ]]; then
+        validate_profile
+    fi
 
     # Pre-flight checks
     require_arch
@@ -219,6 +251,7 @@ main() {
     if [[ -z "${MODE:-}" ]]; then
         select_mode
     fi
+    validate_profile
 
     # Dry-run short-circuits before any privileged or mutating step.
     if [[ "${DRY_RUN}" == true ]]; then
@@ -226,12 +259,17 @@ main() {
         exit $?
     fi
 
-    if ! run_preflight_checklist "${MODE}" "${PROFILE}"; then
-        exit 1
+    if [[ "${SKIP_CHECKLIST}" != true ]]; then
+        if ! run_preflight_checklist "${MODE}" "${PROFILE}"; then
+            exit 1
+        fi
+    else
+        log_warn "Pre-flight checklist skipped (--skip-checklist)"
     fi
 
     confirm_install
     require_root
+    start_sudo_keepalive
 
     log_step "Starting '${MODE}' installation (profile: ${PROFILE})"
 
@@ -249,9 +287,8 @@ main() {
             setup_firewall
             setup_btrfs_snapshots
             tune_bluetooth
-            ensure_yay
+            ensure_yay || log_warn "yay bootstrap failed — AUR packages may be skipped"
             setup_system_fonts
-            setup_system_shell
             setup_flatpak
             if declare -f "setup_${PROFILE}" &>/dev/null; then
                 "setup_${PROFILE}"
@@ -264,6 +301,9 @@ main() {
                     deploy_dotfiles_from_config "${p_cfg}"
                 fi
             fi
+            # Configure Fish/Fisher AFTER profile dotfiles are symlinked so
+            # ~/.config/fish is already linked and never triggers a bogus backup.
+            setup_system_shell
             ;;
         base)
             tune_pacman
@@ -294,7 +334,17 @@ main() {
 
     # Done
     echo ""
-    log_step "Installation complete!"
+    if [[ ${#INSTALL_WARNINGS[@]} -gt 0 ]]; then
+        log_step "Installation finished with ${#INSTALL_WARNINGS[@]} warning(s)"
+        local w
+        for w in "${INSTALL_WARNINGS[@]}"; do
+            echo -e "  ${YELLOW}[!]${NC} ${w}"
+        done
+        echo ""
+        echo -e "  ${YELLOW}Review the log and run:${NC} ${BOLD}./bin/arch-postinstall doctor${NC}"
+    else
+        log_step "Installation complete!"
+    fi
     echo -e "  ${GREEN}${BOLD}✔ Mode:${NC}  ${MODE}"
     echo -e "  ${GREEN}${BOLD}✔ Log:${NC}   ${LOG_FILE}"
     echo ""

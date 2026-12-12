@@ -32,16 +32,66 @@ setup_hyprland() {
 
     # ── Hyprland-specific post-setup ──────────────────────────────────────────
 
-    # Set GTK dark mode defaults
-    log_info "Applying GTK dark mode settings"
-    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null
-    gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null
-    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null
-    log_success "GTK theming applied"
+    # Set GTK dark/light mode defaults safely (TTY sessions may lack D-Bus)
+    local user_cfg="${CONFIG_DIR}/user.yaml"
+    [[ -f "${CONFIG_DIR}/user.local.yaml" ]] && user_cfg="${CONFIG_DIR}/user.local.yaml"
+    local user_scheme="" user_mode=""
+    if [[ -f "${user_cfg}" ]]; then
+        user_scheme="$(yaml_value "${user_cfg}" "theme.scheme" 2>/dev/null || true)"
+        user_mode="$(yaml_value "${user_cfg}" "theme.mode" 2>/dev/null || true)"
+    fi
+
+    local target_color_scheme="prefer-dark" target_gtk_theme="Adwaita-dark"
+    if [[ "${user_mode}" == "light" ]]; then
+        target_color_scheme="prefer-light"
+        target_gtk_theme="Adwaita"
+    fi
+
+    if command -v gsettings &>/dev/null; then
+        log_info "Applying GTK theme defaults (${target_color_scheme})"
+        local gtk_ok=true
+        if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+            gsettings set org.gnome.desktop.interface color-scheme "${target_color_scheme}" 2>/dev/null || gtk_ok=false
+            gsettings set org.gnome.desktop.interface gtk-theme "${target_gtk_theme}" 2>/dev/null || gtk_ok=false
+            gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+        elif command -v dbus-run-session &>/dev/null; then
+            dbus-run-session -- bash -c '
+                gsettings set org.gnome.desktop.interface color-scheme "$1"
+                gsettings set org.gnome.desktop.interface gtk-theme "$2"
+                gsettings set org.gnome.desktop.interface icon-theme "Papirus-Dark"
+            ' _ "${target_color_scheme}" "${target_gtk_theme}" 2>/dev/null || gtk_ok=false
+        else
+            gtk_ok=false
+        fi
+        if [[ "${gtk_ok}" == true ]]; then
+            log_success "GTK theming applied"
+        else
+            log_warn "No active D-Bus session; GTK settings will apply on first Hyprland login"
+        fi
+    fi
+
+    # Pre-populate out-of-tree theme cache (~/.cache/arch-theme/)
+    if [[ -n "${user_scheme}" || -n "${user_mode}" ]] && [[ -f "${DOTFILES_DIR}/hypr/scripts/toggle_theme.sh" ]]; then
+        log_info "Applying user theme preference (${user_mode:-dark} / ${user_scheme:-default})"
+        bash "${DOTFILES_DIR}/hypr/scripts/toggle_theme.sh" "${user_mode:-dark}" "${user_scheme:-default}" 2>/dev/null \
+            || log_warn "Could not apply user theme preference (continuing)"
+    elif [[ -f "${DOTFILES_DIR}/hypr/scripts/sync_theme.sh" ]]; then
+        bash "${DOTFILES_DIR}/hypr/scripts/sync_theme.sh" --init 2>/dev/null \
+            || log_warn "Could not initialize theme cache (will initialize on Hyprland start)"
+    fi
+
+    # Apply local user keybinding overrides when config/user.local.yaml is present
+    if [[ -f "${CONFIG_DIR}/user.local.yaml" && -f "${DOTFILES_DIR}/hypr/scripts/generate_user_bindings.sh" ]]; then
+        log_info "Generating keybinding overrides from config/user.local.yaml"
+        USER_CONFIG="${CONFIG_DIR}/user.local.yaml" bash "${DOTFILES_DIR}/hypr/scripts/generate_user_bindings.sh" 2>/dev/null \
+            || log_warn "Could not generate user keybinding overrides"
+    fi
 
     # Create XDG user directories
-    xdg-user-dirs-update 2>/dev/null
-    log_success "XDG user directories created"
+    if command -v xdg-user-dirs-update &>/dev/null; then
+        xdg-user-dirs-update 2>/dev/null || log_warn "xdg-user-dirs-update returned non-zero"
+        log_success "XDG user directories created"
+    fi
 
     # Setup display manager if declared (none | sddm | greetd)
     local dm="${DISPLAY_MANAGER:-$(yaml_value "${config}" "display_manager" 2>/dev/null || echo "none")}"

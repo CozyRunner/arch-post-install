@@ -155,6 +155,9 @@ JSON_OUTPUT=false
 DRIFT_EXPORT=false
 DOCTOR_FIX=false
 AUTO_YES=false
+DRY_RUN_FLAG=false
+SKIP_UPDATE_FLAG=false
+SKIP_CHECKLIST_FLAG=false
 PROFILE_EXPLICIT=false
 
 while [[ $# -gt 0 ]]; do
@@ -169,6 +172,18 @@ while [[ $# -gt 0 ]]; do
             ;;
         --fix)
             DOCTOR_FIX=true
+            shift
+            ;;
+        -d|--dry-run)
+            DRY_RUN_FLAG=true
+            shift
+            ;;
+        --skip-update)
+            SKIP_UPDATE_FLAG=true
+            shift
+            ;;
+        --skip-checklist)
+            SKIP_CHECKLIST_FLAG=true
             shift
             ;;
         -y|--yes)
@@ -283,6 +298,9 @@ handle_install() {
     fi
     local -a install_args=()
     [[ "${AUTO_YES}" == true ]] && install_args+=("-y")
+    [[ "${DRY_RUN_FLAG:-false}" == true ]] && install_args+=("-d")
+    [[ "${SKIP_UPDATE_FLAG:-false}" == true ]] && install_args+=("--skip-update")
+    [[ "${SKIP_CHECKLIST_FLAG:-false}" == true ]] && install_args+=("--skip-checklist")
     [[ "${VERBOSE_MODE:-false}" == true ]] && install_args+=("-v")
     [[ "${PROFILE_EXPLICIT:-false}" == true ]] && install_args+=("-p" "${PROFILE}")
     [[ -n "${mode}" ]] && install_args+=("${mode}")

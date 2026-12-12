@@ -25,8 +25,12 @@ setup_users() {
     if [[ -n "${shell}" && -x "${shell}" ]]; then
         if [[ "$(getent passwd "${USER}" | cut -d: -f7)" != "${shell}" ]]; then
             log_info "Changing shell to ${shell}"
-            chsh -s "${shell}" 2>&1 | tee -a "${LOG_FILE}"
-            log_success "Shell set to ${shell}"
+            if run_logged sudo chsh -s "${shell}" "${USER}"; then
+                log_success "Shell set to ${shell}"
+            else
+                log_warn "Could not set shell to ${shell}"
+                declare -F record_install_warning &>/dev/null && record_install_warning "chsh to ${shell} failed"
+            fi
         else
             log_success "Shell already set to ${shell}"
         fi
@@ -41,8 +45,12 @@ setup_users() {
     for grp in "${groups[@]}"; do
         if getent group "${grp}" &>/dev/null; then
             if ! id -nG "${USER}" | grep -qw "${grp}"; then
-                sudo usermod -aG "${grp}" "${USER}" 2>&1 | tee -a "${LOG_FILE}"
-                log_success "Added ${USER} to group: ${grp}"
+                if run_logged sudo usermod -aG "${grp}" "${USER}"; then
+                    log_success "Added ${USER} to group: ${grp}"
+                else
+                    log_warn "Failed to add ${USER} to group: ${grp}"
+                    declare -F record_install_warning &>/dev/null && record_install_warning "usermod -aG ${grp} failed"
+                fi
             else
                 log_success "Already in group: ${grp}"
             fi
@@ -55,11 +63,15 @@ setup_users() {
     local hostname
     hostname="$(yaml_value "${config}" "system.hostname")"
     if [[ -n "${hostname}" ]]; then
-        if [[ "$(cat /etc/hostname 2>/dev/null)" != "${hostname}" ]]; then
+        if [[ "$(cat /etc/hostname 2>/dev/null || true)" != "${hostname}" ]]; then
             log_info "Setting hostname to ${hostname}"
             echo "${hostname}" | sudo tee /etc/hostname >/dev/null
-            sudo hostnamectl set-hostname "${hostname}" 2>&1 | tee -a "${LOG_FILE}"
-            log_success "Hostname: ${hostname}"
+            if run_logged sudo hostnamectl set-hostname "${hostname}"; then
+                log_success "Hostname: ${hostname}"
+            else
+                log_warn "Failed to apply hostname via hostnamectl (${hostname} written to /etc/hostname)"
+                declare -F record_install_warning &>/dev/null && record_install_warning "hostnamectl set-hostname failed"
+            fi
         else
             log_success "Hostname already set to ${hostname}"
         fi
@@ -73,8 +85,12 @@ setup_users() {
 
     if [[ -n "${timezone}" ]]; then
         log_info "Setting timezone to ${timezone}"
-        sudo timedatectl set-timezone "${timezone}" 2>&1 | tee -a "${LOG_FILE}"
-        log_success "Timezone: ${timezone}"
+        if run_logged sudo timedatectl set-timezone "${timezone}"; then
+            log_success "Timezone: ${timezone}"
+        else
+            log_warn "Failed to set timezone to ${timezone}"
+            declare -F record_install_warning &>/dev/null && record_install_warning "timedatectl set-timezone ${timezone} failed"
+        fi
     fi
 
     if [[ -n "${locale}" ]]; then

@@ -1328,6 +1328,85 @@ PACMAN_TUNED
     else
         fail "Menu scripts and Rofi themes use consistent Nerd Font glyphs and JetBrainsMono Nerd Font families"
     fi
+
+    # 17. Installation automation: setup_kwallet self-sources core.sh; streaming run_logged; btrfs uses sudo
+    if grep -q "modules/core.sh" "${ROOT_DIR}/scripts/setup_kwallet.sh" && \
+       bash -c 'LOG_FILE="/dev/null"; source "'"${ROOT_DIR}"'/modules/core.sh" >/dev/null 2>&1; declare -F start_sudo_keepalive >/dev/null && declare -F record_install_warning >/dev/null'; then
+        ok
+    else
+        fail "setup_kwallet.sh sources core.sh and core.sh provides keepalive & warning helpers"
+    fi
+
+    if ! grep -qE 'run_logged (pacman|btrfs|snapper)' "${ROOT_DIR}/modules/btrfs.sh" && \
+       grep -q 'run_logged sudo pacman' "${ROOT_DIR}/modules/btrfs.sh" && \
+       grep -q 'run_logged sudo snapper' "${ROOT_DIR}/modules/btrfs.sh"; then
+        ok
+    else
+        fail "modules/btrfs.sh prefixes sudo on pacman, btrfs, and snapper calls"
+    fi
+
+    # 18. Unattended shell/curl safety and install.sh profile validation & ordering
+    if grep -q 'sudo chsh -s' "${ROOT_DIR}/modules/users.sh" && \
+       grep -q 'sudo chsh -s' "${ROOT_DIR}/scripts/setup_fish.sh" && \
+       grep -q 'curl -fsSL' "${ROOT_DIR}/scripts/setup_fish.sh"; then
+        ok
+    else
+        fail "users.sh and setup_fish.sh use non-interactive sudo chsh and curl -fsSL"
+    fi
+
+    inst_bad_prof=0
+    "${ROOT_DIR}/install.sh" --profile nonexistent_profile_xyz >/dev/null 2>&1 || inst_bad_prof=$?
+    assert_eq "3" "${inst_bad_prof}" "install.sh --profile unknown fails fast with exit 3"
+
+    inst_help2="$("${ROOT_DIR}/install.sh" --help 2>&1 || true)"
+    shell_full_line="$(grep -n 'setup_system_shell' "${ROOT_DIR}/install.sh" | head -n 1 | cut -d: -f1)"
+    prof_full_line="$(grep -n 'setup_\${PROFILE}' "${ROOT_DIR}/install.sh" | head -n 1 | cut -d: -f1)"
+    if grep -q -- '--skip-update' <<< "${inst_help2}" && \
+       grep -q -- '--skip-checklist' <<< "${inst_help2}" && \
+       [[ -n "${shell_full_line}" && -n "${prof_full_line}" && "${shell_full_line}" -gt "${prof_full_line}" ]]; then
+        ok
+    else
+        fail "install.sh documents skip flags and runs setup_system_shell after profile dotfiles in full mode"
+    fi
+
+    # 19. Hyprland init loads user_overrides safely and profile guards headless gsettings
+    if grep -q 'pcall(require, "config.keybinds.user_overrides")' "${ROOT_DIR}/dotfiles/hypr/config/keybinds/init.lua" && \
+       grep -q 'dbus-run-session' "${ROOT_DIR}/profiles/hyprland.sh"; then
+        ok
+    else
+        fail "keybinds/init.lua pcalls user_overrides and profiles/hyprland.sh guards headless gsettings"
+    fi
+
+    # 20. AUR batch failure triggers per-package retry and records partial failures
+    aur_retry_out="$(
+        AUR_BIN="${TMP_DIR}/aur_bin"
+        AUR_CFG="${TMP_DIR}/aur_cfg.yaml"
+        mkdir -p "${AUR_BIN}"
+        printf 'packages:\n  pacman: []\n  aur:\n    - good-aur\n    - broken-aur\n' > "${AUR_CFG}"
+        cat > "${AUR_BIN}/yay" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$1" == "-Q" ]]; then
+    exit 1
+fi
+for arg in "$@"; do
+    [[ "${arg}" == "broken-aur" ]] && exit 1
+done
+exit 0
+EOF
+        chmod +x "${AUR_BIN}/yay"
+        PATH="${AUR_BIN}:${PATH}" LOG_DIR="${TMP_DIR}/aur_logs" bash -c "
+            source '${ROOT_DIR}/modules/core.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/modules/packages.sh' >/dev/null 2>&1
+            LOG_FILE='${TMP_DIR}/aur_install.log'
+            install_packages_from_config '${AUR_CFG}' >/dev/null 2>&1
+            printf '%s|%s' \"\${#INSTALL_WARNINGS[@]}\" \"\${INSTALL_WARNINGS[0]:-}\"
+        "
+    )"
+    if [[ "${aur_retry_out}" == *"1|AUR failed: broken-aur"* ]]; then
+        ok
+    else
+        fail "packages.sh isolates broken AUR package via per-package retry and logs warning" "got: ${aur_retry_out}"
+    fi
 }
 
 

@@ -4,6 +4,22 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-12]
+
+### Fixed
+- `scripts/setup_kwallet.sh`:
+  - Conditionally sourced `modules/core.sh` when executed standalone so `log_step`/`log_debug`/`log_success` no longer fail with `command not found` under `set -euo pipefail`.
+- `modules/btrfs.sh`:
+  - Added missing `sudo` prefixes to `pacman`, `btrfs subvolume delete`, and `snapper -c root create-config /`, and switched timer enablement to `run_logged`.
+- `install.sh`, `scripts/setup_fish.sh`, `modules/users.sh`:
+  - Replaced interactive `chsh -s` with non-interactive `sudo chsh -s ... "$USER"`, switched Fisher downloads to `curl -fsSL`, and moved `setup_system_shell` in `full` mode after profile dotfiles deployment so `~/.config/fish` is linked before Fish setup runs.
+- `profiles/hyprland.sh`, `dotfiles/hypr/config/keybinds/init.lua`:
+  - Guarded headless/TTY `gsettings` and `xdg-user-dirs-update` calls against D-Bus-less exits, added early theme cache initialization (`sync_theme.sh --init` / `config/user.local.yaml`), and loaded `config.keybinds.user_overrides` via `pcall`.
+
+### Changed
+- `modules/core.sh`, `modules/packages.sh`, `modules/services.sh`, `modules/system.sh`, `modules/flatpak.sh`, `install.sh`, `bin/arch-postinstall`:
+  - Upgraded `run_logged()` to stream real-time output via `PIPESTATUS[0]` instead of buffering in memory, added background `start_sudo_keepalive()` / `stop_sudo_keepalive()`, added `INSTALL_WARNINGS` aggregation and summary reporting, added per-package AUR fallback retry on batch `yay -S` failures, and added `--skip-update`, `--skip-checklist`, and fast `-p/--profile` validation.
+
 ## [2026-12-11]
 
 ### Fixed
