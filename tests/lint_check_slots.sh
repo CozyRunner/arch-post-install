@@ -74,7 +74,7 @@ words_of() {
 detail_violations=0
 fix_violations=0
 
-for f in scripts/check/*.sh; do
+for f in scripts/check/*.sh lib/checks.sh; do
     while IFS=$'\t' read -r ln line; do
         [[ "${line}" =~ (warn|fail)[[:space:]]+(.*) ]] || continue
         rest="${BASH_REMATCH[2]}"

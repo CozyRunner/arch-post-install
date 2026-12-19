@@ -18,8 +18,20 @@ get_aur_updates() {
   yay -Qua 2>/dev/null || true
 }
 
-escape_json() {
-  sed ':a;N;$!ba;s/\n/\\n/g' | sed 's/"/\\"/g'
+# Use jq when available for RFC 8259 compliant JSON escaping; fallback handles \, ", tabs, newlines.
+json_escape_str() {
+  if command -v jq &>/dev/null; then
+    jq -Rs . <<< "$1"
+  else
+    python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1" 2>/dev/null || {
+      local s="$1"
+      s="${s//\\/\\\\}"
+      s="${s//\"/\\\"}"
+      s="${s//$'\t'/\\t}"
+      s="${s//$'\n'/\\n}"
+      printf '"%s"' "$s"
+    }
+  fi
 }
 
 # ---------- Fetch Updates ----------
@@ -50,20 +62,16 @@ fi
 tooltip=""
 
 if ((repo_count > 0)); then
-  tooltip+="󰮯 Official Repo Updates (${repo_count})\n"
-  tooltip+="${repo_list}\n\n"
+  tooltip+="󰮯 Official Repo Updates (${repo_count})"$'\n'"${repo_list}"$'\n\n'
 fi
 
 if ((aur_count > 0)); then
-  tooltip+="󰣇 AUR Updates (${aur_count})\n"
-  tooltip+="${aur_list}\n"
+  tooltip+="󰣇 AUR Updates (${aur_count})"$'\n'"${aur_list}"$'\n'
 fi
 
 if ((total == 0)); then
   tooltip="System is fully updated"
 fi
-
-tooltip=$(printf "%b" "$tooltip" | escape_json)
 
 # ---------- Display Text ----------
 
@@ -71,7 +79,12 @@ text="${repo_count}|${aur_count}"
 
 # ---------- JSON Output ----------
 
-printf '{"text":"%s","tooltip":"%s","class":"%s"}\n' \
-  "$text" \
-  "$tooltip" \
-  "$class"
+if command -v jq &>/dev/null; then
+  jq -nc --arg text "$text" --arg tooltip "$tooltip" --arg class "$class" \
+    '{text: $text, tooltip: $tooltip, class: $class}'
+else
+  printf '{"text":%s,"tooltip":%s,"class":%s}\n' \
+    "$(json_escape_str "$text")" \
+    "$(json_escape_str "$tooltip")" \
+    "$(json_escape_str "$class")"
+fi

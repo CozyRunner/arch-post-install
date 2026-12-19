@@ -52,6 +52,9 @@ dotfiles/rofi/history
 # Kitty runtime theme override
 dotfiles/kitty/runtime-theme*.conf
 
+# Alacritty runtime theme override
+dotfiles/alacritty/runtime-theme.toml
+
 # ── Backups & Overrides ───────────────────────────────────────────────────────
 .config-backup-*/
 config-backup-*/

@@ -51,11 +51,15 @@ health_maintenance() {
     # 1. Systemd Journal Size
     if command_exists journalctl; then
         local j_usage
-        j_usage="$(journalctl --disk-usage 2>/dev/null | grep -oE '[0-9.]+[KMGTP]?B' | head -1 || echo "0B")"
+        j_usage="$(journalctl --disk-usage 2>/dev/null | grep -oE '[0-9.]+[KMGTP]?B?' | head -1 || echo "0B")"
         if [[ -n "${j_usage}" ]]; then
             # Convert to rough MB for comparison if possible
             local j_mb=0
-            if [[ "${j_usage}" =~ ([0-9.]+)G ]]; then
+            if [[ "${j_usage}" =~ ([0-9.]+)P ]]; then
+                j_mb="$(awk "BEGIN {print int(${BASH_REMATCH[1]} * 1024 * 1024 * 1024)}")"
+            elif [[ "${j_usage}" =~ ([0-9.]+)T ]]; then
+                j_mb="$(awk "BEGIN {print int(${BASH_REMATCH[1]} * 1024 * 1024)}")"
+            elif [[ "${j_usage}" =~ ([0-9.]+)G ]]; then
                 j_mb="$(awk "BEGIN {print int(${BASH_REMATCH[1]} * 1024)}")"
             elif [[ "${j_usage}" =~ ([0-9.]+)M ]]; then
                 j_mb="$(awk "BEGIN {print int(${BASH_REMATCH[1]})}")"

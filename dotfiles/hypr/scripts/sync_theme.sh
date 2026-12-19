@@ -189,6 +189,7 @@ sync_alacritty() {
     fi
     if [[ -n "$src" && -f "$ALACRITTY_DIR/$src" ]]; then
         cp "$ALACRITTY_DIR/$src" "$THEME_CACHE_DIR/alacritty-theme.toml"
+        cp "$ALACRITTY_DIR/$src" "$ALACRITTY_DIR/runtime-theme.toml" 2>/dev/null || true
         echo "  ✓ alacritty-theme.toml ← $src"
         touch "$ALACRITTY_DIR/alacritty.toml" 2>/dev/null || true
     else

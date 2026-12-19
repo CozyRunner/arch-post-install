@@ -1,12 +1,16 @@
 /* Waybar Colors — Nord (Dark) */
 @define-color bg-bar rgba(46, 52, 64, 0.85);
 @define-color bg-module rgba(59, 66, 82, 0.9);
+@define-color bg-hover rgba(136, 192, 208, 0.14);
+@define-color bg-active rgba(143, 188, 187, 0.14);
 @define-color accent-blue #88c0d0;
+@define-color accent-cyan #8fbcbb;
 @define-color accent-purple #b48ead;
 @define-color accent-green #a3be8c;
 @define-color accent-red #bf616a;
 @define-color accent-orange #d08770;
 @define-color foreground #eceff4;
+@define-color foreground-dim rgba(236, 239, 244, 0.62);
 
 @define-color base #2e3440;
 @define-color mantle #3b4252;

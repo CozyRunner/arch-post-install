@@ -1,5 +1,5 @@
 [general]
-import = ["~/.config/alacritty/theme.toml"]
+import = ["~/.config/alacritty/runtime-theme.toml"]
 live_config_reload = true
 
 [terminal.shell]

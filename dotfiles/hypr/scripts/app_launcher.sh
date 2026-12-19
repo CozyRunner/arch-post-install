@@ -64,9 +64,22 @@ declare -a ALL_IDS=()
 # ── Desktop App Discovery & Parsing ───────────────────────────
 # Parses .desktop files across XDG search paths using high-speed awk (~15ms)
 load_all_desktop_apps() {
-    # Check if cached index exists and is newer than system applications directory
+    # Check if cached index exists and is newer than all scanned application directories
     if [[ -f "$APPS_CACHE" && -s "$APPS_CACHE" ]]; then
-        if [[ "$APPS_CACHE" -nt /usr/share/applications ]]; then
+        local cache_fresh=true
+        local check_dir
+        for check_dir in \
+            "${XDG_DATA_HOME:-$HOME/.local/share}/applications" \
+            /usr/local/share/applications \
+            /usr/share/applications \
+            /var/lib/flatpak/exports/share/applications \
+            "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share/applications"; do
+            if [[ -d "$check_dir" && "$check_dir" -nt "$APPS_CACHE" ]]; then
+                cache_fresh=false
+                break
+            fi
+        done
+        if [[ "$cache_fresh" == true ]]; then
             while IFS=$'\t' read -r id name icon meta path; do
                 [[ -z "$id" || -z "$name" ]] && continue
                 if [[ -z "${APP_NAMES[$id]:-}" ]]; then
@@ -234,13 +247,20 @@ launch_app() {
     fi
 
     # Launch application detached from Rofi process
+    local term_bin="${TERMINAL:-kitty}"
     if [[ "$is_terminal" == "true" ]]; then
         local exec_cmd=""
         if [[ -n "$path" && -f "$path" ]]; then
-            exec_cmd=$(awk -F= '/^Exec=/ { sub(/^Exec=/, ""); sub(/%[a-zA-Z]/, ""); print; exit }' "$path")
+            exec_cmd=$(awk -F= '/^Exec=/ { sub(/^Exec=/, ""); gsub(/%[a-zA-Z]/, ""); print; exit }' "$path")
         fi
         [[ -z "$exec_cmd" ]] && exec_cmd="${id%.desktop}"
-        ( kitty --class floating-term -e $exec_cmd >/dev/null 2>&1 & )
+        local -a exec_argv=()
+        read -r -a exec_argv <<< "$exec_cmd"
+        if [[ "$term_bin" == "kitty" ]]; then
+            ( kitty --class floating-term -e "${exec_argv[@]}" >/dev/null 2>&1 & )
+        else
+            ( "$term_bin" -e "${exec_argv[@]}" >/dev/null 2>&1 & )
+        fi
     elif command -v gtk-launch &>/dev/null; then
         ( gtk-launch "$id" >/dev/null 2>&1 & )
     elif command -v gio &>/dev/null && [[ -n "$path" && -f "$path" ]]; then
@@ -248,10 +268,12 @@ launch_app() {
     else
         local exec_cmd=""
         if [[ -n "$path" && -f "$path" ]]; then
-            exec_cmd=$(awk -F= '/^Exec=/ { sub(/^Exec=/, ""); sub(/%[a-zA-Z]/, ""); print; exit }' "$path")
+            exec_cmd=$(awk -F= '/^Exec=/ { sub(/^Exec=/, ""); gsub(/%[a-zA-Z]/, ""); print; exit }' "$path")
         fi
         [[ -z "$exec_cmd" ]] && exec_cmd="${id%.desktop}"
-        ( $exec_cmd >/dev/null 2>&1 & )
+        local -a exec_argv=()
+        read -r -a exec_argv <<< "$exec_cmd"
+        ( "${exec_argv[@]}" >/dev/null 2>&1 & )
     fi
 }
 

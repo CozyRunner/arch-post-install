@@ -29,7 +29,8 @@ run_doctor_analysis() {
 
     # Count issues
     for record in "${CHECKS_RESULTS[@]}"; do
-        IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+        unpack_check_record "${record}"
+        status="${CHECK_FIELD_VALUES[2]}"
         if [[ "${status}" == "FAIL" || "${status}" == "WARN" ]]; then
             issues_found=$((issues_found + 1))
         fi
@@ -54,7 +55,15 @@ run_doctor_analysis() {
     local num=0
 
     for record in "${CHECKS_RESULTS[@]}"; do
-        IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+        unpack_check_record "${record}"
+        cat="${CHECK_FIELD_VALUES[0]}"
+        name="${CHECK_FIELD_VALUES[1]}"
+        status="${CHECK_FIELD_VALUES[2]}"
+        msg="${CHECK_FIELD_VALUES[3]}"
+        details="${CHECK_FIELD_VALUES[4]}"
+        fix="${CHECK_FIELD_VALUES[5]}"
+        exp="${CHECK_FIELD_VALUES[6]}"
+        cur="${CHECK_FIELD_VALUES[7]}"
         if [[ "${status}" != "FAIL" && "${status}" != "WARN" ]]; then
             continue
         fi
@@ -103,7 +112,9 @@ run_doctor_fix() {
     local -a fixable_records=()
 
     for record in "${CHECKS_RESULTS[@]}"; do
-        IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+        unpack_check_record "${record}"
+        status="${CHECK_FIELD_VALUES[2]}"
+        fix="${CHECK_FIELD_VALUES[5]}"
         if [[ ("${status}" == "FAIL" || "${status}" == "WARN") && -n "${fix}" ]]; then
             fixable_records+=("${record}")
         fi
@@ -124,7 +135,15 @@ run_doctor_fix() {
     local failed=0
 
     for record in "${fixable_records[@]}"; do
-        IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+        unpack_check_record "${record}"
+        cat="${CHECK_FIELD_VALUES[0]}"
+        name="${CHECK_FIELD_VALUES[1]}"
+        status="${CHECK_FIELD_VALUES[2]}"
+        msg="${CHECK_FIELD_VALUES[3]}"
+        details="${CHECK_FIELD_VALUES[4]}"
+        fix="${CHECK_FIELD_VALUES[5]}"
+        exp="${CHECK_FIELD_VALUES[6]}"
+        cur="${CHECK_FIELD_VALUES[7]}"
 
         echo -e "${C_GRAY}────────────────────────────────────────────────────────────${C_RESET}"
         echo -e "  ${C_BOLD}Issue:${C_RESET}       ${msg}"

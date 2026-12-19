@@ -1,12 +1,16 @@
 /* Waybar Colors — Everforest (Dark) */
 @define-color bg-bar rgba(45, 53, 59, 0.85);
 @define-color bg-module rgba(55, 65, 69, 0.9);
+@define-color bg-hover rgba(127, 187, 179, 0.14);
+@define-color bg-active rgba(131, 192, 146, 0.14);
 @define-color accent-blue #7fbbb3;
+@define-color accent-cyan #83c092;
 @define-color accent-purple #d699b6;
 @define-color accent-green #a7c080;
 @define-color accent-red #e67e80;
 @define-color accent-orange #e69875;
 @define-color foreground #d3c6aa;
+@define-color foreground-dim rgba(211, 198, 170, 0.62);
 
 @define-color base #2d353b;
 @define-color mantle #343f44;

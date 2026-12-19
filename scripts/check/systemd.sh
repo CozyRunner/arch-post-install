@@ -23,24 +23,36 @@ check_systemd() {
     done < <(yaml_list_get "${CONFIG_DIR}/base.yaml" "services")
 
     for svc in "${base_services[@]}"; do
-        if ! service_exists "${svc}"; then
+        local resolved_sys="" resolved_user=""
+        resolved_sys="$(resolve_service_unit "${svc}" "system" 2>/dev/null || true)"
+        resolved_user="$(resolve_service_unit "${svc}" "user" 2>/dev/null || true)"
+
+        if [[ -n "${resolved_user}" && -z "${resolved_sys}" ]]; then
+            if user_service_enabled "${resolved_user}" || user_service_active "${resolved_user}"; then
+                pass "systemd" "svc_${svc}_enabled" "Base user unit '${resolved_user}' is enabled/active"
+            else
+                fail "systemd" "svc_${svc}_enabled" "Base user unit '${resolved_user}' is disabled" \
+                     "Service is declared in config/base.yaml but not enabled" \
+                     "systemctl --user enable --now ${resolved_user}" \
+                     "enabled" "disabled"
+            fi
+        elif [[ -n "${resolved_sys}" ]]; then
+            if service_enabled "${resolved_sys}"; then
+                pass "systemd" "svc_${svc}_enabled" "Base service '${resolved_sys}' is enabled"
+            else
+                fail "systemd" "svc_${svc}_enabled" "Base service '${resolved_sys}' is disabled" \
+                     "Service is declared in config/base.yaml but not enabled in systemd" \
+                     "sudo systemctl enable --now ${resolved_sys}" \
+                     "enabled" "disabled"
+            fi
+        else
             warn "systemd" "svc_${svc}" "Unit '${svc}' not installed" \
                  "Service declared in config/base.yaml is not present. Check which package provides ${svc}."
-            continue
-        fi
-
-        if service_enabled "${svc}"; then
-            pass "systemd" "svc_${svc}_enabled" "Base service '${svc}' is enabled"
-        else
-            fail "systemd" "svc_${svc}_enabled" "Base service '${svc}' is disabled" \
-                 "Service is declared in config/base.yaml but not enabled in systemd" \
-                 "sudo systemctl enable --now ${svc}" \
-                 "enabled" "disabled"
         fi
     done
 
     # 2. Profile services
-    local profile_yaml="${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml"
+    local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml}"
     if [[ -f "${profile_yaml}" ]]; then
         local -a profile_services=()
         while IFS= read -r svc; do
@@ -102,7 +114,7 @@ health_systemd() {
         degraded)
             warn "systemd" "system_state" "Systemd state is 'degraded' (one or more units failed)" \
                  "Inspect failed units with: systemctl --failed" \
-                 "systemctl reset-failed" \
+                 "sudo systemctl reset-failed" \
                  "running" "degraded"
             ;;
         initializing|starting|stopping)
@@ -143,7 +155,8 @@ health_systemd() {
             pass "systemd" "failed_user_units" "No failed user units"
         else
             warn "systemd" "failed_user_units" "${#failed_user_units[@]} failed user unit(s): ${failed_user_units[*]}" \
-                 "" "systemctl --user status ${failed_user_units[0]}"
+                 "Inspect user unit logs with: journalctl --user -u ${failed_user_units[0]} -e" \
+                 "systemctl --user restart ${failed_user_units[0]}"
         fi
     fi
 }

@@ -12,7 +12,8 @@ check_audio() {
 
     # Check if audio packages are configured
     local has_audio_config=false
-    for conf in "${CONFIG_DIR}/base.yaml" "${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml"; do
+    local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml}"
+    for conf in "${CONFIG_DIR}/base.yaml" "${profile_yaml}"; do
         if [[ -f "${conf}" ]] && grep -qE "(pipewire|wireplumber|pulseaudio)" "${conf}"; then
             has_audio_config=true
             break
@@ -47,7 +48,7 @@ health_audio() {
     # Check user audio services
     local -a audio_services=("pipewire" "pipewire-pulse" "wireplumber")
     for svc in "${audio_services[@]}"; do
-        if systemctl --user is-active --quiet "${svc}" 2>/dev/null; then
+        if user_service_active "${svc}"; then
             pass "audio" "user_svc_${svc}" "User service '${svc}' is active (running)"
         else
             if [[ -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ]]; then
@@ -63,10 +64,16 @@ health_audio() {
     if command_exists wpctl; then
         if wpctl status 2>/dev/null | grep -q "Audio"; then
             pass "audio" "audio_sinks" "PipeWire audio endpoints / sinks detected via wpctl"
+        elif command_exists pactl && pactl info &>/dev/null; then
+            pass "audio" "audio_sinks" "PulseAudio / PipeWire audio server responsive via pactl"
+        elif [[ -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ]]; then
+            warn "audio" "audio_sinks" "No active PipeWire/PulseAudio audio sinks detected"
         fi
     elif command_exists pactl; then
         if pactl info &>/dev/null; then
             pass "audio" "audio_sinks" "PulseAudio / PipeWire audio server responsive"
+        elif [[ -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ]]; then
+            warn "audio" "audio_sinks" "PulseAudio/PipeWire audio server unresponsive"
         fi
     fi
 }

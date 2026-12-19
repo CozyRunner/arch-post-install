@@ -16,17 +16,24 @@ if ! command -v fwupdmgr >/dev/null 2>&1; then
   exit 2
 fi
 
-# Refresh metadata
+# Refresh metadata (fwupdmgr returns 2 when metadata is already up to date)
 echo "$(timestamp) - Refreshing fwupd metadata" | tee -a "$LOG"
-if ! sudo fwupdmgr refresh 2>&1 | tee "$TMP" >>"$LOG"; then
-  echo "$(timestamp) - REFRESH FAILED; see $LOG" | tee -a "$LOG"
+refresh_rc=0
+sudo fwupdmgr refresh 2>&1 | tee "$TMP" >>"$LOG" || refresh_rc=$?
+if [[ ${refresh_rc} -ne 0 && ${refresh_rc} -ne 2 ]]; then
+  echo "$(timestamp) - REFRESH FAILED (exit ${refresh_rc}); see $LOG" | tee -a "$LOG"
   exit 3
 fi
 
-# Get updates (machine-readable)
+# Get updates (machine-readable; fwupdmgr returns 2 when no updates are available)
 echo "$(timestamp) - Checking for updates" | tee -a "$LOG"
-if ! sudo fwupdmgr get-updates --show-all --json 2>&1 | tee "$TMP" | sudo tee -a "$LOG" >/dev/null; then
-  echo "$(timestamp) - GET-UPDATES FAILED; see $LOG" | tee -a "$LOG"
+updates_rc=0
+sudo fwupdmgr get-updates --show-all --json 2>&1 | tee "$TMP" >>"$LOG" || updates_rc=$?
+if [[ ${updates_rc} -eq 2 ]]; then
+  echo "$(timestamp) - No firmware updates available" | tee -a "$LOG"
+  exit 0
+elif [[ ${updates_rc} -ne 0 ]]; then
+  echo "$(timestamp) - GET-UPDATES FAILED (exit ${updates_rc}); see $LOG" | tee -a "$LOG"
   exit 4
 fi
 

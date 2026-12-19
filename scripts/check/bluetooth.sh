@@ -13,7 +13,8 @@ check_bluetooth() {
 
     # Check if Bluetooth is in config
     local has_bt_config=false
-    for conf in "${CONFIG_DIR}/base.yaml" "${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml"; do
+    local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml}"
+    for conf in "${CONFIG_DIR}/base.yaml" "${profile_yaml}"; do
         if [[ -f "${conf}" ]] && grep -qE "(bluez|bluetooth)" "${conf}"; then
             has_bt_config=true
             break
@@ -22,7 +23,7 @@ check_bluetooth() {
 
     # Check if hardware adapter exists
     local has_bt_hw=false
-    if command_exists rfkill && rfkill list bluetooth 2>/dev/null | grep -q "bluetooth"; then
+    if command_exists rfkill && rfkill list bluetooth 2>/dev/null | grep -qi "bluetooth"; then
         has_bt_hw=true
     elif command_exists lsusb && lsusb 2>/dev/null | grep -qi "bluetooth"; then
         has_bt_hw=true
@@ -80,7 +81,7 @@ health_bluetooth() {
                  "" "sudo rfkill unblock bluetooth"
         elif rfkill list bluetooth 2>/dev/null | grep -q "Hard blocked: yes"; then
             warn "bluetooth" "rfkill_status" "Bluetooth is hard-blocked by hardware switch"
-        elif rfkill list bluetooth 2>/dev/null | grep -q "bluetooth"; then
+        elif rfkill list bluetooth 2>/dev/null | grep -qi "bluetooth"; then
             pass "bluetooth" "rfkill_status" "Bluetooth adapter unblocked and available"
         fi
     fi

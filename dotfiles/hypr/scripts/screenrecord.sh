@@ -105,7 +105,7 @@ is_recording() {
         rm -f "$PID_FILE" "$META_FILE" 2>/dev/null || true
     fi
 
-    if pgrep -x "gpu-screen-recorder" >/dev/null 2>&1; then
+    if pgrep -f "(^|/)gpu-screen-recorder([[:space:]]|$)" >/dev/null 2>&1 || pgrep -x "gpu-screen-reco" >/dev/null 2>&1; then
         return 0
     fi
 
@@ -122,7 +122,12 @@ get_recording_pid() {
             return 0
         fi
     fi
-    pgrep -x "gpu-screen-recorder" | head -n 1 || true
+    local found_pid=""
+    found_pid="$(pgrep -x "gpu-screen-reco" | head -n 1 || true)"
+    if [[ -z "$found_pid" ]]; then
+        found_pid="$(pgrep -f "(^|/)gpu-screen-recorder([[:space:]]|$)" | head -n 1 || true)"
+    fi
+    printf '%s\n' "$found_pid"
 }
 
 # Close notification center before capturing to avoid capturing the overlay panel
@@ -141,7 +146,7 @@ get_active_display() {
     local cursor cx cy
     cursor="$(hyprctl cursorpos 2>/dev/null || echo "")"
 
-    if [[ -n "$cursor" && "$cursor" =~ ([0-9]+),[[:space:]]*([0-9]+) ]]; then
+    if [[ -n "$cursor" && "$cursor" =~ (-?[0-9]+),[[:space:]]*(-?[0-9]+) ]]; then
         cx="${BASH_REMATCH[1]}"
         cy="${BASH_REMATCH[2]}"
 

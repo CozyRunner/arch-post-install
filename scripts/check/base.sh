@@ -83,17 +83,22 @@ check_base() {
     fi
 
     # 6. Locale
-    local expected_locale current_locale
+    local expected_locale current_locale=""
     expected_locale="$(yaml_value_get "${CONFIG_DIR}/base.yaml" "system.locale")"
-    current_locale="$(locale 2>/dev/null | grep '^LANG=' | cut -d= -f2 | tr -d '"' || true)"
+    if [[ -f /etc/locale.conf ]]; then
+        current_locale="$(grep -E '^LANG=' /etc/locale.conf 2>/dev/null | head -1 | cut -d= -f2 | tr -d '"' || true)"
+    fi
+    if [[ -z "${current_locale}" ]]; then
+        current_locale="$(locale 2>/dev/null | grep '^LANG=' | cut -d= -f2 | tr -d '"' || true)"
+    fi
 
     if [[ -n "${expected_locale}" ]]; then
         if [[ "${current_locale}" == "${expected_locale}" ]]; then
             pass "base" "locale" "Locale matches config: ${current_locale}"
         else
             warn "base" "locale" "Locale mismatch: current '${current_locale}', expected '${expected_locale}'" \
-                 "Check /etc/locale.gen and /etc/locale.conf" \
-                 "sudo locale-gen && echo 'LANG=${expected_locale}' | sudo tee /etc/locale.conf" \
+                 "Enable ${expected_locale} in /etc/locale.gen and set LANG in /etc/locale.conf" \
+                 "sudo sed -i 's/^#\(${expected_locale}.*\)/\1/' /etc/locale.gen && sudo locale-gen && sudo localectl set-locale LANG=${expected_locale}" \
                  "${expected_locale}" "${current_locale}"
         fi
     elif [[ -n "${current_locale}" ]]; then

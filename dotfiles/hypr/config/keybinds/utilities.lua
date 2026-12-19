@@ -26,7 +26,7 @@ hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked =
 hl.bind(mainMod .. " + F2", hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
 
 -- Maintenance
-hl.bind(mainMod .. " + F5", hl.dsp.exec_cmd("~/.config/hypr/scripts/firmware_update.sh"))
+hl.bind(mainMod .. " + F5", hl.dsp.exec_cmd("kitty --class floating-term -e ~/.config/hypr/scripts/firmware_update.sh"))
 
 -- ------------------------------------------------------------------------------
 -- --- SCREENSHOTS (via ~/.config/hypr/scripts/screenshot.sh) ---

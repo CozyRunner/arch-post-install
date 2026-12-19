@@ -1017,7 +1017,7 @@ EOF
         cat > "${DRIFT_BIN}/pacman" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
-    -Qqm) printf "my-aur-pkg\n" ;;
+    -Qqm|-Qqem) printf "my-aur-pkg\n" ;;
     -Qqe) printf "bash\nextra-native-pkg\nmy-aur-pkg\n" ;;
     *) exit 0 ;;
 esac
@@ -1406,6 +1406,121 @@ EOF
         ok
     else
         fail "packages.sh isolates broken AUR package via per-package retry and logs warning" "got: ${aur_retry_out}"
+    fi
+
+    # 21. Stage 1: fix_cmd_is_safe rejects sudo bypasses & lone &, preserves multi-line CHECKS_RESULTS, and standalone drift.sh loads cleanly
+    if ! bash -c "source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1; fix_cmd_is_safe 'sudo sh -c id'" && \
+       ! bash -c "source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1; fix_cmd_is_safe 'sudo rm -rf /tmp/x'" && \
+       ! bash -c "source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1; fix_cmd_is_safe 'sudo systemctl restart foo && sudo systemctl restart bar &'" && \
+       bash -c "source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1; fix_cmd_is_safe 'sudo pacman -S --needed --noconfirm ufw && sudo ufw allow OpenSSH && sudo ufw default deny incoming && sudo ufw --force enable'"; then
+        ok
+    else
+        fail "fix_cmd_is_safe rejects sudo/rm/trailing-& bypasses and allows SSH-safe UFW remediation"
+    fi
+
+    ml_json="$(
+        source "${ROOT_DIR}/lib/checks.sh" >/dev/null 2>&1
+        JSON_OUTPUT=true
+        reset_checks
+        warn "test" "multiline" "line1" $'det1\ndet2' "sudo true" "exp" "cur"
+        render_json
+    )"
+    if jq -e '.checks[0].suggested_fix == "sudo true" and (.checks[0].details | contains("det2"))' <<< "${ml_json}" >/dev/null 2>&1; then
+        ok
+    else
+        fail "Multi-line CHECKS_RESULTS fields preserve suggested_fix and details intact" "got: ${ml_json}"
+    fi
+
+    if bash -uc "source '${ROOT_DIR}/lib/drift.sh' >/dev/null 2>&1; declare -p C_BOLD >/dev/null"; then
+        ok
+    else
+        fail "lib/drift.sh loads output colors safely when sourced standalone under set -u"
+    fi
+
+    # 22. Stage 2: filesystem RO check ignores errors=remount-ro, maintenance handles 'M' suffix, bluetooth uses grep -qi, security allows OpenSSH
+    ro_out="$(
+        RO_BIN="${TMP_DIR}/ro_bin"
+        mkdir -p "${RO_BIN}"
+        cat > "${RO_BIN}/findmnt" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$*" == *"TARGET,FSTYPE,OPTIONS"* ]]; then
+    printf '/ ext4 rw,relatime,errors=remount-ro\n/mnt/bad ext4 ro,relatime\n'
+else
+    printf '/\n'
+fi
+EOF
+        cat > "${RO_BIN}/df" <<'EOF'
+#!/usr/bin/env bash
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000 100 900 10%% /\n'
+EOF
+        chmod +x "${RO_BIN}/findmnt" "${RO_BIN}/df"
+        PATH="${RO_BIN}:${PATH}" bash -c "
+            source '${ROOT_DIR}/lib/common.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/scripts/check/filesystem.sh' >/dev/null 2>&1
+            JSON_OUTPUT=true
+            reset_checks
+            health_filesystem
+            render_json
+        " 2>/dev/null
+    )"
+    ro_cur="$(printf '%s' "${ro_out}" | jq -r '.checks[] | select(.name=="readonly_mounts") | .current // ""' 2>/dev/null || true)"
+    assert_eq "read-only (/mnt/bad)" "${ro_cur}" "health_filesystem flags real ro mount and ignores errors=remount-ro"
+
+    j_out="$(
+        J_BIN="${TMP_DIR}/j_bin"
+        mkdir -p "${J_BIN}"
+        cat > "${J_BIN}/journalctl" <<'EOF'
+#!/usr/bin/env bash
+echo "Archived and active journals take up 650.5M in the file system."
+EOF
+        chmod +x "${J_BIN}/journalctl"
+        PATH="${J_BIN}:${PATH}" bash -c "
+            source '${ROOT_DIR}/lib/common.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/lib/checks.sh' >/dev/null 2>&1
+            source '${ROOT_DIR}/scripts/check/maintenance.sh' >/dev/null 2>&1
+            JSON_OUTPUT=true
+            reset_checks
+            health_maintenance
+            render_json
+        " 2>/dev/null
+    )"
+    j_stat="$(printf '%s' "${j_out}" | jq -r '.checks[] | select(.name=="journal_size") | .status // ""' 2>/dev/null || true)"
+    assert_eq "INFO" "${j_stat}" "health_maintenance parses journalctl 650.5M without trailing B (not 0B PASS)"
+
+    if grep -q 'rfkill list bluetooth.*grep -qi "bluetooth"' "${ROOT_DIR}/scripts/check/bluetooth.sh" && \
+       grep -q 'ufw allow OpenSSH' "${ROOT_DIR}/scripts/check/security.sh"; then
+        ok
+    else
+        fail "bluetooth.sh uses case-insensitive rfkill match and security.sh firewall fix preserves SSH"
+    fi
+
+    # 23. Stage 3 & 4: screenrecord >15c process match, negative cursor coords, OCR Pango escaping, Waybar tokens, Alacritty sync & kitty clean
+    if ! grep -q 'pgrep -x "gpu-screen-recorder"' "${ROOT_DIR}/dotfiles/hypr/scripts/screenrecord.sh" && \
+       grep -q '(-?\[0-9\]+)' "${ROOT_DIR}/dotfiles/hypr/scripts/screenshot.sh" && \
+       grep -q '(-?\[0-9\]+)' "${ROOT_DIR}/dotfiles/hypr/scripts/ocr_extract.sh" && \
+       grep -q 'safe_preview' "${ROOT_DIR}/dotfiles/hypr/scripts/ocr_extract.sh"; then
+        ok
+    else
+        fail "capture scripts handle gpu-screen-reco 15c limit, negative monitor offsets, and Pango escaping"
+    fi
+
+    waybar_tokens_ok=true
+    for css_f in "${ROOT_DIR}"/dotfiles/waybar/colors*.css; do
+        for tok in accent-cyan bg-active bg-hover foreground-dim; do
+            grep -q "@define-color ${tok}" "${css_f}" || { waybar_tokens_ok=false; break 2; }
+        done
+    done
+    alacritty_dark_ok=true
+    for toml_f in "${ROOT_DIR}"/dotfiles/alacritty/themes/*-dark.toml; do
+        grep -q '\[colors\.cursor\]' "${toml_f}" && grep -q '\[colors\.selection\]' "${toml_f}" || { alacritty_dark_ok=false; break; }
+    done
+    if [[ "${waybar_tokens_ok}" == true && "${alacritty_dark_ok}" == true ]] && \
+       grep -q 'runtime-theme.toml' "${ROOT_DIR}/dotfiles/alacritty/alacritty.toml" && \
+       grep -q 'runtime-theme.toml' "${ROOT_DIR}/.gitignore"; then
+        ok
+    else
+        fail "Waybar themes, Alacritty dark presets, and Alacritty runtime theme sync are complete"
     fi
 }
 

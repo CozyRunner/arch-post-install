@@ -51,12 +51,10 @@ health_network() {
     print_category_header "Network Runtime Health & Connectivity"
 
     # 1. IP address assignment
-    local has_ip=false
     local ip_addr=""
     if command_exists ip; then
         ip_addr="$(ip -4 addr show scope global 2>/dev/null | awk '/inet /{print $2}' | head -1 || true)"
         if [[ -n "${ip_addr}" ]]; then
-            has_ip=true
             pass "network" "ip_assigned" "Active IP address: ${ip_addr}"
         else
             warn "network" "ip_assigned" "No global IPv4 address assigned"
@@ -75,16 +73,17 @@ health_network() {
     fi
 
     # 3. DNS resolution
-    local dns_works=false
     if getent hosts "${PING_HOST:-archlinux.org}" &>/dev/null; then
-        dns_works=true
         pass "network" "dns_resolution" "DNS resolution operational (resolved ${PING_HOST:-archlinux.org})"
     elif getent hosts localhost &>/dev/null; then
         warn "network" "dns_resolution" "Local DNS works but failed to resolve ${PING_HOST:-archlinux.org}"
+    elif service_exists "systemd-resolved"; then
+        fail "network" "dns_resolution" "DNS resolution completely non-functional" \
+             "Check /etc/resolv.conf or restart systemd-resolved" \
+             "sudo systemctl restart systemd-resolved"
     else
         fail "network" "dns_resolution" "DNS resolution completely non-functional" \
-             "Check /etc/resolv.conf or systemd-resolved service" \
-             "sudo systemctl restart systemd-resolved || cat /etc/resolv.conf"
+             "Verify /etc/resolv.conf nameserver entries and active network connection"
     fi
 
     # 4. Internet reachability

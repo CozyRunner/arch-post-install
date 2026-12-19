@@ -121,6 +121,11 @@ deploy_dotfiles_from_config() {
         done
     fi
 
+    # Seed untracked runtime Alacritty theme override so fresh clones never fail import
+    if [[ -d "${HOME}/.config/alacritty" && -f "${DOTFILES_DIR}/alacritty/theme.toml" && ! -f "${HOME}/.config/alacritty/runtime-theme.toml" ]]; then
+        cp "${DOTFILES_DIR}/alacritty/theme.toml" "${HOME}/.config/alacritty/runtime-theme.toml" 2>/dev/null || true
+    fi
+
     # Prune old backups if a backup directory was created in this run
     if [[ -d "${BACKUP_DIR}" ]]; then
         prune_dotfile_backups

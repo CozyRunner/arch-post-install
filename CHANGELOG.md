@@ -4,6 +4,23 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-19]
+
+### Security
+- `lib/checks.sh`, `scripts/check/security.sh`:
+  - Hardened `fix_cmd_is_safe` to unwrap `sudo` / `xargs` wrappers and reject lone/trailing `&` even when `&&` appears earlier in the command; pruned risky generic tools (`rm`, `find`, `awk`, `passwd`, `visudo`) from `FIX_CMD_ALLOWED_CMDS`.
+  - Fixed firewall remediation in `scripts/check/security.sh` to allow `OpenSSH` before applying `ufw default deny incoming` and pass `--needed --noconfirm` / `--force`.
+
+### Fixed
+- `lib/checks.sh`, `lib/doctor.sh`, `lib/drift.sh`, `lib/common.sh`, `tests/lint_check_slots.sh`:
+  - Replaced newline-truncating `read -r` record parsing with zero-fork `unpack_check_record` so multi-line fields preserve `suggested_fix`, moved prose out of `assert_service_enabled`'s fix slot and included `lib/checks.sh` in `tests/lint_check_slots.sh`, fixed hyphenated group matching, sourced `output.sh` safely in `lib/drift.sh`, switched AUR drift checks from `-Qqm` to `-Qqem` + Flatpak drift, and fixed `get_chassis_type` `BAT*` fallback.
+- `scripts/check/{audio,base,bluetooth,boot,desktop,filesystem,maintenance,network,packages,systemd}.sh`:
+  - Fixed `findmnt -l -n -o TARGET,FSTYPE,OPTIONS` read-only mount detection (avoiding `errors=remount-ro` false positives) and `((smart_errors++))` `set -e` abort; fixed `journalctl --disk-usage` unit matching (`M`/`T`/`P`), case-insensitive `rfkill` Bluetooth detection, UKI `/boot` kernel checks & per-kernel initramfs warnings, `/etc/locale.conf` check & key-preserving remediation, broken-symlink validation in `desktop.sh`, `CUSTOM_CONFIG` forwarding across check modules, `network.sh` DNS fix masking, and `systemd.sh` `sudo` / user-unit checks.
+- `dotfiles/hypr/scripts/{screenrecord,screenshot,ocr_extract,apply-gtk-settings,firmware_update,keep_awake,app_launcher}.sh`, `dotfiles/hypr/config/{autostart,keybinds/utilities,rules}.lua`, `scripts/setup_waybar_media.sh`:
+  - Fixed 15-char `gpu-screen-reco` process matching, negative monitor coordinate parsing, OCR Pango markup escaping, `apply-gtk-settings.sh` empty-setting `pipefail` aborts, headless `SUPER + F5` firmware updates & `fwupdmgr` exit code `2`, `autostart.lua` cold-cache Waybar/SwayNC race, `keep_awake.sh` PID state cleanup race, `app_launcher.sh` user/Flatpak `.desktop` cache freshness and `$TERMINAL` tokenization, and `setup_waybar_media.sh` heredoc escaping, `mktemp`, JSONC commas, and backup globs.
+- `dotfiles/alacritty/`, `dotfiles/waybar/`, `dotfiles/kitty/kitty.conf`, `dotfiles/fastfetch/about_pc.jsonc`, `dotfiles/hypr/`:
+  - Wired Alacritty live theme sync via gitignored `runtime-theme.toml` and added `[colors.cursor]` / `[colors.selection]` to all 7 dark Alacritty presets; added missing `@accent-cyan`, `@bg-active`, `@bg-hover`, and `@foreground-dim` tokens to all dark Waybar CSS themes; changed hardcoded `"wlan0"` to `"wl*"`; removed `"output": "white"` in `about_pc.jsonc`; fixed 4 ignored keys in `kitty.conf`; escaped Waybar JSON in `kb_layout.sh` / `updates.sh` via `jq -nc`; aligned `light.lua` parity, pruned dead GTK3 paths in `toggle_theme.sh`, deduplicated `rules.lua`, and removed unused leftover Waybar/Hyprland files (`test_config.jsonc`, `backup/`, `workspaces.conf`).
+
 ## [2026-12-12]
 
 ### Fixed

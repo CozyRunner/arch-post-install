@@ -37,7 +37,7 @@ hl.window_rule({
 -- Floating rules for common utilities
 hl.window_rule({
 	name = "floating-utilities",
-	match = { class = "^(pavucontrol|blueman-manager|nm-connection-editor|nm-applet|nwg-look|Rofi|rofi)$" },
+	match = { class = "^(pavucontrol|blueman-manager|nm-connection-editor|nm-applet|nwg-look)$" },
 	float = true,
 })
 
@@ -80,7 +80,7 @@ hl.window_rule({
 -- Floating media
 hl.window_rule({
 	name = "floating-media",
-	match = { class = "^(imv|mpv|feh)$" },
+	match = { class = "^(imv|mpv)$" },
 	float = true,
 })
 
@@ -145,10 +145,10 @@ hl.window_rule({
 	center = true,
 })
 
--- Center all floating windows
+-- Center floating windows (except hyprland-run which uses corner positioning)
 hl.window_rule({
 	name = "center-floating",
-	match = { float = true },
+	match = { float = true, class = "^(?!hyprland-run$).*$" },
 	center = true,
 })
 
@@ -159,7 +159,3 @@ for i = 1, 1 do
 		persistent = true,
 	})
 end
-
--- Layer Rules for Notification Center
-hl.layer_rule({ match = { namespace = "swaync-control-center" }, blur = true })
-hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true })

@@ -146,8 +146,7 @@ window#waybar {
 }
 
 /* ── Audio Group & Sliders ──────────────────────────────────── */
-#group-audio,
-#group-microphone {
+#group-audio {
     padding: 0 10px;
 }
 

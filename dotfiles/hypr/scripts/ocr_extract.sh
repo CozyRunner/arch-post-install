@@ -88,7 +88,7 @@ get_active_display() {
     local cursor cx cy
     cursor="$(hyprctl cursorpos 2>/dev/null || echo "")"
 
-    if [[ -n "$cursor" && "$cursor" =~ ([0-9]+),[[:space:]]*([0-9]+) ]]; then
+    if [[ -n "$cursor" && "$cursor" =~ (-?[0-9]+),[[:space:]]*(-?[0-9]+) ]]; then
         cx="${BASH_REMATCH[1]}"
         cy="${BASH_REMATCH[2]}"
 
@@ -169,11 +169,19 @@ finalize_ocr() {
         preview="${preview}..."
     fi
 
+    # Escape Pango markup characters (&, <, >) so arbitrary OCR text renders safely
+    local safe_preview="${preview//&/&amp;}"
+    safe_preview="${safe_preview//</&lt;}"
+    safe_preview="${safe_preview//>/&gt;}"
+    local safe_desc="${source_desc//&/&amp;}"
+    safe_desc="${safe_desc//</&lt;}"
+    safe_desc="${safe_desc//>/&gt;}"
+
     notify \
         -a "OCR Tool" \
         -i edit-copy \
         "Text Copied to Clipboard" \
-        "<b>${source_desc}</b> (${word_count} words, ${char_count} chars):\n\"${preview}\""
+        "<b>${safe_desc}</b> (${word_count} words, ${char_count} chars):\n\"${safe_preview}\""
 
     echo "$text"
 }

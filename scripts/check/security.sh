@@ -14,15 +14,17 @@ check_security() {
     local current_user="${USER:-$(id -un)}"
 
     # 1. Normal user validation
-    if [[ ${EUID:-$(id -u)} -eq 0 && "${current_user}" == "root" ]]; then
+    if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
         warn "security" "user_account" "Running directly as root user (recommended: dedicated sudo user)"
     else
         pass "security" "user_account" "Operating under unprivileged user: ${current_user}"
     fi
 
     # 2. Wheel group membership
+    local user_groups
+    user_groups="$(id -nG "${current_user}" 2>/dev/null || true)"
     if getent group wheel &>/dev/null; then
-        if id -nG "${current_user}" 2>/dev/null | grep -qw "wheel"; then
+        if [[ " ${user_groups} " == *" wheel "* ]]; then
             pass "security" "wheel_group" "User '${current_user}' is member of 'wheel' group"
         else
             warn "security" "wheel_group" "User '${current_user}' is NOT in 'wheel' group" \
@@ -39,7 +41,7 @@ check_security() {
 
     for grp in "${exp_groups[@]}"; do
         if getent group "${grp}" &>/dev/null; then
-            if id -nG "${current_user}" 2>/dev/null | grep -qw "${grp}"; then
+            if [[ " ${user_groups} " == *" ${grp} "* ]]; then
                 pass "security" "group_${grp}" "User '${current_user}' is member of '${grp}'"
             else
                 warn "security" "group_${grp}" "User '${current_user}' missing supplementary group '${grp}'" \
@@ -111,8 +113,8 @@ health_security() {
         pass "security" "firewall_status" "Active firewall detected (${fw_name})"
     else
         warn "security" "firewall_status" "No active firewall daemon detected (ufw/firewalld/nftables)" \
-             "Consider enabling a firewall for untrusted network environments" \
-             "sudo pacman -S ufw && sudo systemctl enable --now ufw && sudo ufw default deny && sudo ufw enable"
+             "Consider enabling UFW while preserving SSH access" \
+             "sudo pacman -S --needed --noconfirm ufw && sudo ufw allow OpenSSH && sudo ufw default deny incoming && sudo ufw --force enable && sudo systemctl enable --now ufw"
     fi
 
     # 2. Listening network ports

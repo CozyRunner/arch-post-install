@@ -17,12 +17,12 @@
 set -euo pipefail
 
 # ── Read persisted values from dconf ─────────────────────────
-GTK_THEME_NAME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")
-ICON_THEME=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
-CURSOR_THEME=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'")
-CURSOR_SIZE=$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null)
-FONT_NAME=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null | tr -d "'")
-COLOR_SCHEME=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'")
+GTK_THEME_NAME=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'" || true)
+ICON_THEME=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'" || true)
+CURSOR_THEME=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'" || true)
+CURSOR_SIZE=$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null || true)
+FONT_NAME=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null | tr -d "'" || true)
+COLOR_SCHEME=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'" || true)
 
 # Fallback defaults (matches nwg-look's defaults)
 GTK_THEME_NAME="${GTK_THEME_NAME:-Adwaita-dark}"
@@ -34,7 +34,7 @@ COLOR_SCHEME="${COLOR_SCHEME:-prefer-dark}"
 
 # Validate icon theme exists on disk; fall back to an installed theme if missing
 if [[ ! -d "/usr/share/icons/${ICON_THEME}" && ! -d "${HOME}/.local/share/icons/${ICON_THEME}" ]]; then
-    local_gtk_icon=$(grep -E '^gtk-icon-theme-name=' "${HOME}/.config/gtk-3.0/settings.ini" 2>/dev/null | cut -d'=' -f2 | tr -d ' "')
+    local_gtk_icon=$(grep -E '^gtk-icon-theme-name=' "${HOME}/.config/gtk-3.0/settings.ini" 2>/dev/null | cut -d'=' -f2 | tr -d ' "' || true)
     if [[ -n "${local_gtk_icon}" && ( -d "/usr/share/icons/${local_gtk_icon}" || -d "${HOME}/.local/share/icons/${local_gtk_icon}" ) ]]; then
         ICON_THEME="${local_gtk_icon}"
     elif [[ -d "/usr/share/icons/Pop" ]]; then

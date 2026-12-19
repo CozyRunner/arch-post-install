@@ -148,8 +148,13 @@ _run_inhibitor() {
     local end_time_human="$4"
 
     cleanup() {
-        rm -f "$PID_FILE" "$META_FILE"
-        update_waybar
+        local owner=""
+        owner="$(cat "$PID_FILE" 2>/dev/null || true)"
+        # Do not clobber a newer instance's state files if stopped asynchronously
+        if [[ -z "$owner" || "$owner" == "$$" ]]; then
+            rm -f "$PID_FILE" "$META_FILE"
+            update_waybar
+        fi
     }
     trap cleanup EXIT INT TERM
 
@@ -239,6 +244,11 @@ stop_awake() {
         if [[ -n "$pid" ]]; then
             kill -TERM "$pid" 2>/dev/null || true
             pkill -P "$pid" 2>/dev/null || true
+            local _w
+            for _w in 1 2 3 4 5; do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 0.05
+            done
         fi
         rm -f "$PID_FILE" "$META_FILE"
         update_waybar

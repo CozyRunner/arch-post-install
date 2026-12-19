@@ -24,4 +24,10 @@ case "$LAYOUT" in
         ;;
 esac
 
-echo "{\"text\": \"$ICON $TEXT\", \"tooltip\": \"$LAYOUT\"}"
+if command -v jq &>/dev/null; then
+    jq -nc --arg text "$ICON $TEXT" --arg tooltip "$LAYOUT" '{text: $text, tooltip: $tooltip}'
+else
+    esc_text="${TEXT//\\/\\\\}"; esc_text="${esc_text//\"/\\\"}"
+    esc_layout="${LAYOUT//\\/\\\\}"; esc_layout="${esc_layout//\"/\\\"}"
+    printf '{"text":"%s %s","tooltip":"%s"}\n' "$ICON" "$esc_text" "$esc_layout"
+fi

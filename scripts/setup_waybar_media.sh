@@ -117,12 +117,12 @@ backup_waybar_files() {
 patch_waybar_config() {
     log_step "Updating Waybar configuration"
 
-    python3 - <<EOF
+    WAYBAR_CFG_FILE="${CONFIG_FILE}" python3 - <<'EOF'
+import os
 import re
 import sys
-import json
 
-config_file = "${CONFIG_FILE}"
+config_file = os.environ["WAYBAR_CFG_FILE"]
 
 with open(config_file, 'r', encoding='utf-8') as f:
     content = f.read()
@@ -137,14 +137,12 @@ if has_group_media and has_custom_media:
 
 # If group/media not in modules-left/modules-center/modules-right, add to modules-left
 if not has_group_media and not has_custom_media:
-    # Try inserting into modules-left
     left_match = re.search(r'("modules-left"\s*:\s*\[)([^\]]*)(\])', content, re.DOTALL)
     if left_match:
         prefix = left_match.group(1)
         items = left_match.group(2)
         suffix = left_match.group(3)
-        
-        # Insert after custom/arch if present, else at beginning of list
+
         if '"custom/arch"' in items:
             new_items = items.replace('"custom/arch"', '"custom/arch",\n    "group/media"')
         elif "'custom/arch'" in items:
@@ -154,22 +152,22 @@ if not has_group_media and not has_custom_media:
         content = content[:left_match.start()] + prefix + new_items + suffix + content[left_match.end():]
         print("Added 'group/media' to modules-left.")
 
-# Append module definitions before final closing brace if not present
-media_module_defs = '''
+if not has_custom_media:
+    media_module_defs = '''
   "group/media": {
     "orientation": "horizontal",
     "drawer": {
       "transition-duration": 400,
       "transition-left-to-right": true,
-      "click-to-reveal": false,
+      "click-to-reveal": false
     },
     "modules": [
       "custom/media",
       "custom/media-prev",
       "custom/media-play",
       "custom/media-next",
-      "custom/media-text",
-    ],
+      "custom/media-text"
+    ]
   },
   "custom/media": {
     "format": "{}",
@@ -182,13 +180,13 @@ media_module_defs = '''
     "on-click-middle": "~/.config/waybar/scripts/media.sh prev",
     "on-scroll-up": "playerctl volume 0.05+",
     "on-scroll-down": "playerctl volume 0.05-",
-    "smooth-scrolling-threshold": 1,
+    "smooth-scrolling-threshold": 1
   },
   "custom/media-prev": {
     "format": "󰒮",
     "tooltip": true,
     "tooltip-format": "Previous Track",
-    "on-click": "~/.config/waybar/scripts/media.sh prev",
+    "on-click": "~/.config/waybar/scripts/media.sh prev"
   },
   "custom/media-play": {
     "format": "{}",
@@ -196,13 +194,13 @@ media_module_defs = '''
     "exec": "~/.config/waybar/scripts/media.sh play-icon",
     "interval": 1,
     "tooltip": true,
-    "on-click": "~/.config/waybar/scripts/media.sh play-pause",
+    "on-click": "~/.config/waybar/scripts/media.sh play-pause"
   },
   "custom/media-next": {
     "format": "󰒭",
     "tooltip": true,
     "tooltip-format": "Next Track",
-    "on-click": "~/.config/waybar/scripts/media.sh next",
+    "on-click": "~/.config/waybar/scripts/media.sh next"
   },
   "custom/media-text": {
     "format": "{}",
@@ -213,20 +211,23 @@ media_module_defs = '''
     "max-length": 35,
     "on-click": "~/.config/waybar/scripts/media.sh play-pause",
     "on-click-right": "~/.config/waybar/scripts/media.sh next",
-    "on-click-middle": "~/.config/waybar/scripts/media.sh prev",
-  },
+    "on-click-middle": "~/.config/waybar/scripts/media.sh prev"
+  }
 '''
-
-# Find the last closing brace
-last_brace_idx = content.rfind('}')
-if last_brace_idx != -1:
-    content = content[:last_brace_idx].rstrip() + ',\n' + media_module_defs + '}\n'
+    last_brace_idx = content.rfind('}')
+    if last_brace_idx != -1:
+        head = content[:last_brace_idx].rstrip()
+        sep = '\n' if head.endswith(',') or head.endswith('{') else ',\n'
+        content = head + sep + media_module_defs + '}\n'
+        with open(config_file, 'w', encoding='utf-8') as f:
+            f.write(content)
+        print("Appended media controller module definitions.")
+    else:
+        print("Error: Could not find closing brace in config file.", file=sys.stderr)
+        sys.exit(1)
+else:
     with open(config_file, 'w', encoding='utf-8') as f:
         f.write(content)
-    print("Appended media controller module definitions.")
-else:
-    print("Error: Could not find closing brace in config file.", file=sys.stderr)
-    sys.exit(1)
 EOF
 
     log_success "Waybar config updated"
@@ -366,19 +367,27 @@ validate_and_reload() {
         return 0
     fi
 
+    if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+        log_warn "No active Wayland display; skipping live Waybar syntax run & reload."
+        return 0
+    fi
+
     # Run waybar briefly to test syntax
-    local validation_log="/tmp/waybar_media_validation.log"
+    local validation_log
+    validation_log="$(mktemp)"
     if timeout 1.5s waybar -c "${CONFIG_FILE}" -s "${STYLE_FILE}" -l error &> "${validation_log}"; then
         log_success "Waybar configuration validated with 0 errors"
+        rm -f "${validation_log}"
     else
         local err_content
         err_content=$(cat "${validation_log}" 2>/dev/null || true)
+        rm -f "${validation_log}"
         if echo "${err_content}" | grep -Ei "error|critical|parse"; then
             log_error "Waybar validation failed! Errors detected:"
             echo -e "${RED}${err_content}${NC}"
             log_warn "Restoring backups..."
             local last_cfg_bak
-            last_cfg_bak=$(find "${BACKUP_DIR}" -name "config.*.bak_${TIMESTAMP}" | head -n1 || true)
+            last_cfg_bak=$(find "${BACKUP_DIR}" -name "config*.bak_${TIMESTAMP}" | head -n1 || true)
             [[ -n "${last_cfg_bak}" && -f "${last_cfg_bak}" ]] && cp -f "${last_cfg_bak}" "${CONFIG_FILE}"
             local last_style_bak="${BACKUP_DIR}/style.css.bak_${TIMESTAMP}"
             [[ -f "${last_style_bak}" ]] && cp -f "${last_style_bak}" "${STYLE_FILE}"
@@ -393,7 +402,6 @@ validate_and_reload() {
     if pgrep -x waybar &>/dev/null; then
         log_info "Signaling Waybar to reload styles and config..."
         pkill -SIGUSR2 waybar || true
-        # Also restart cleanly if needed
         sleep 0.5
         if ! pgrep -x waybar &>/dev/null; then
             waybar &>/dev/null &

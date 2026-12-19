@@ -10,6 +10,10 @@ if [[ -z "${LIB_DIR:-}" ]]; then
     # shellcheck disable=SC1091
     source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 fi
+if [[ -z "${C_BOLD+x}" ]]; then
+    # shellcheck disable=SC1091
+    source "${LIB_DIR}/output.sh"
+fi
 
 # Collect declared packages (native + AUR) from active configs into associative sets.
 execute_drift() {
@@ -29,10 +33,15 @@ execute_drift() {
 
     declare -A declared_pacman=()
     declare -A declared_aur=()
+    declare -A declared_flatpak=()
 
     local cfg pkg
     for cfg in "${base_config}" "${profile_config}"; do
         [[ -f "${cfg}" ]] || continue
+        if ! yq '.' "${cfg}" >/dev/null 2>&1; then
+            echo "Error: invalid YAML syntax in ${cfg}" >&2
+            return 4
+        fi
         while IFS= read -r pkg; do
             [[ -n "${pkg}" && ! "${pkg}" =~ ^# ]] && declared_pacman["${pkg}"]=1
         done < <(yaml_list_get "${cfg}" "packages.pacman")
@@ -40,11 +49,16 @@ execute_drift() {
         while IFS= read -r pkg; do
             [[ -n "${pkg}" && ! "${pkg}" =~ ^# ]] && declared_aur["${pkg}"]=1
         done < <(yaml_list_get "${cfg}" "packages.aur")
+
+        while IFS= read -r pkg; do
+            [[ -n "${pkg}" && ! "${pkg}" =~ ^# ]] && declared_flatpak["${pkg}"]=1
+        done < <(yaml_list_get "${cfg}" "packages.flatpak")
     done
 
     declare -A installed_foreign=()
     local -a drift_pacman=()
     local -a drift_aur=()
+    local -a drift_flatpak=()
 
     while IFS= read -r pkg; do
         [[ -z "${pkg}" ]] && continue
@@ -52,7 +66,7 @@ execute_drift() {
         if [[ -z "${declared_aur["${pkg}"]:-}" && -z "${declared_pacman["${pkg}"]:-}" ]]; then
             drift_aur+=("${pkg}")
         fi
-    done < <(pacman -Qqm 2>/dev/null | sort -u || true)
+    done < <(pacman -Qqem 2>/dev/null | sort -u || true)
 
     while IFS= read -r pkg; do
         [[ -z "${pkg}" ]] && continue
@@ -61,6 +75,15 @@ execute_drift() {
             drift_pacman+=("${pkg}")
         fi
     done < <(pacman -Qqe 2>/dev/null | sort -u || true)
+
+    if command_exists flatpak; then
+        while IFS= read -r pkg; do
+            [[ -z "${pkg}" ]] && continue
+            if [[ -z "${declared_flatpak["${pkg}"]:-}" ]]; then
+                drift_flatpak+=("${pkg}")
+            fi
+        done < <(flatpak list --app --columns=application 2>/dev/null | sort -u || true)
+    fi
 
     if [[ "${JSON_OUTPUT:-false}" == true ]]; then
         _render_drift_json
@@ -83,6 +106,12 @@ _render_drift_yaml() {
     for pkg in "${drift_aur[@]}"; do
         printf '    - %s\n' "${pkg}"
     done
+    if [[ ${#drift_flatpak[@]} -gt 0 ]]; then
+        printf '  flatpak:\n'
+        for pkg in "${drift_flatpak[@]}"; do
+            printf '    - %s\n' "${pkg}"
+        done
+    fi
 }
 
 _render_drift_json() {
@@ -141,6 +170,14 @@ _render_drift_text() {
     else
         local pkg
         for pkg in "${drift_aur[@]}"; do
+            echo -e "  ${C_YELLOW}+${C_RESET} ${pkg}"
+        done
+    fi
+    if [[ ${#drift_flatpak[@]} -gt 0 ]]; then
+        echo ""
+        echo -e "${C_CYAN}Untracked Flatpak Applications (${#drift_flatpak[@]}):${C_RESET}"
+        local pkg
+        for pkg in "${drift_flatpak[@]}"; do
             echo -e "  ${C_YELLOW}+${C_RESET} ${pkg}"
         done
     fi

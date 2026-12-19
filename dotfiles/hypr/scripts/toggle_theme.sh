@@ -11,7 +11,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-GTK3_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}"
 THEME_STATE="$CACHE_ROOT/theme_mode"
 SCHEME_STATE="$CACHE_ROOT/theme_scheme"
@@ -68,18 +67,6 @@ if [[ "$TARGET_MODE" == "light" ]]; then
     gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
 
-    if [[ -f "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-light.css" ]]; then
-        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
-        cp "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-light.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
-    elif [[ -f "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-light.css" ]]; then
-        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
-        cp "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-light.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
-    fi
-
-    if command -v kvantummanager &>/dev/null; then
-        kvantummanager --set GlassmorphismLight 2>/dev/null || true
-    fi
-
     # Sync all out-of-tree UI component caches & reload compositors/bars
     "$SCRIPT_DIR/sync_theme.sh" --all >/dev/null
 
@@ -100,18 +87,6 @@ else
     fi
     gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
-
-    if [[ -f "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-dark.css" ]]; then
-        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
-        cp "$HOME/.config/hypr/dotfiles-extra/gtk-3.0/gtk-dark.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
-    elif [[ -f "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-dark.css" ]]; then
-        mkdir -p "$GTK3_CONFIG" 2>/dev/null || true
-        cp "$SCRIPT_DIR/../../gtk/gtk-3.0/gtk-dark.css" "$GTK3_CONFIG/gtk.css" 2>/dev/null || true
-    fi
-
-    if command -v kvantummanager &>/dev/null; then
-        kvantummanager --set GlassmorphismDark 2>/dev/null || true
-    fi
 
     # Sync all out-of-tree UI component caches & reload compositors/bars
     "$SCRIPT_DIR/sync_theme.sh" --all >/dev/null

@@ -10,8 +10,7 @@
   "display": {
     "separator": " ➜  ",
     "color": {
-      "keys": "blue",
-      "output": "white"
+      "keys": "blue"
     },
     "key": {
       "width": 15

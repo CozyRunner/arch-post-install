@@ -12,7 +12,7 @@ check_desktop() {
     print_category_header "Desktop Environment & Hyprland Configuration"
 
     local profile_name="${PROFILE:-${DEFAULT_PROFILE}}"
-    local profile_yaml="${CONFIG_DIR}/${profile_name}.yaml"
+    local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${profile_name}.yaml}"
 
     if [[ ! -f "${profile_yaml}" ]]; then
         skip "desktop" "desktop_profile" "No desktop profile configured (${profile_name}.yaml not found)"
@@ -38,8 +38,8 @@ check_desktop() {
         pass "desktop" "hyprland_config" "Hyprland conf present (~/.config/hypr/hyprland.conf)"
     else
         warn "desktop" "hyprland_config" "No Hyprland configuration found in ~/.config/hypr/" \
-             "Deploy dotfiles" \
-             "./install.sh dotfiles"
+             "Deploy dotfiles from repository root" \
+             "./install.sh -p ${profile_name} dotfiles"
     fi
 
     # 3. Essential desktop ecosystem tools
@@ -94,11 +94,28 @@ check_desktop() {
 
     for df in "${dotfiles_list[@]}"; do
         local target="${HOME}/.config/${df}"
-        if [[ -L "${target}" || -d "${target}" ]]; then
-            pass "desktop" "dotfile_${df}" "Config directory ~/.config/${df} exists"
+        local expected_src="${DOTFILES_DIR}/${df}"
+        if [[ -L "${target}" && ! -e "${target}" ]]; then
+            warn "desktop" "dotfile_${df}" "Config symlink ~/.config/${df} is broken" \
+                 "Target points to nonexistent path; re-deploy dotfiles" "./install.sh -p ${profile_name} dotfiles" \
+                 "valid symlink -> ${expected_src}" "broken symlink"
+        elif [[ -L "${target}" ]]; then
+            local actual_src=""
+            actual_src="$(readlink -f "${target}" 2>/dev/null || readlink "${target}" 2>/dev/null || true)"
+            local resolved_exp=""
+            resolved_exp="$(readlink -f "${expected_src}" 2>/dev/null || printf '%s' "${expected_src}")"
+            if [[ "${actual_src}" == "${resolved_exp}" ]]; then
+                pass "desktop" "dotfile_${df}" "Config symlink ~/.config/${df} -> ${expected_src}"
+            else
+                warn "desktop" "dotfile_${df}" "Config symlink ~/.config/${df} points to unexpected target" \
+                     "Points to '${actual_src}' instead of '${resolved_exp}'" "./install.sh -p ${profile_name} dotfiles" \
+                     "${resolved_exp}" "${actual_src}"
+            fi
+        elif [[ -d "${target}" ]]; then
+            pass "desktop" "dotfile_${df}" "Config directory ~/.config/${df} exists (non-symlink)"
         else
             warn "desktop" "dotfile_${df}" "Config ~/.config/${df} not deployed" \
-                 "" "./install.sh dotfiles"
+                 "Deploy dotfiles from repository root" "./install.sh -p ${profile_name} dotfiles"
         fi
     done
 }
@@ -116,7 +133,7 @@ health_desktop() {
     fi
 
     # 2. XDG Desktop Portal health
-    if systemctl --user is-active --quiet xdg-desktop-portal 2>/dev/null; then
+    if user_service_active "xdg-desktop-portal"; then
         pass "desktop" "portal_service" "XDG desktop portal user service is active"
     elif [[ -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ]]; then
         warn "desktop" "portal_service" "XDG desktop portal user service is inactive"

@@ -78,7 +78,16 @@ check_boot() {
     fi
 
     # Check UKI / EFISTUB
-    if [[ -d /boot/EFI/Linux || -d /efi/EFI/Linux || -d /boot/efi/EFI/Linux ]]; then
+    local uki_found=false
+    local uki_dir=""
+    for d in /boot/EFI/Linux /efi/EFI/Linux /boot/efi/EFI/Linux; do
+        if [[ -d "${d}" ]] && ls -1 "${d}"/*.efi &>/dev/null; then
+            uki_found=true
+            uki_dir="${d}"
+            break
+        fi
+    done
+    if ${uki_found} || [[ -d /boot/EFI/Linux || -d /efi/EFI/Linux || -d /boot/efi/EFI/Linux ]]; then
         bootloader_found=true
         bootloader_name="${bootloader_name:+${bootloader_name}, }Unified Kernel Images (UKI/EFISTUB)"
     fi
@@ -111,13 +120,15 @@ check_boot() {
             local k_list
             k_list="$(echo "${kernels}" | xargs -n1 basename | paste -sd, -)"
             pass "boot" "kernel_images" "Kernel image(s) found in /boot: ${k_list}"
+        elif ${uki_found}; then
+            pass "boot" "kernel_images" "Unified Kernel Image(s) active in ${uki_dir} (${running_kernel})"
         else
             if is_virtual_machine; then
                 info "boot" "kernel_images" "No local /boot/vmlinuz (managed by container host)"
             else
                 fail "boot" "kernel_images" "No kernel image (vmlinuz-*) found in /boot" \
                      "Reinstall kernel package to regenerate boot image" \
-                     "sudo pacman -S linux" \
+                     "sudo pacman -S --needed linux" \
                      "vmlinuz-* present" "missing"
             fi
         fi
@@ -144,8 +155,15 @@ check_boot() {
                     else
                         pass "boot" "initramfs_${k_name}_sync" "Initramfs for '${k_name}' present and valid"
                     fi
+                else
+                    warn "boot" "initramfs_${k_name}_sync" "Missing initramfs image ${matching_init} for kernel '${k_name}'" \
+                         "Regenerate initramfs with mkinitcpio" \
+                         "sudo mkinitcpio -P" \
+                         "${matching_init}" "missing"
                 fi
             done
+        elif ${uki_found}; then
+            pass "boot" "initramfs_images" "Initramfs embedded in Unified Kernel Image (${uki_dir})"
         else
             if ! is_virtual_machine; then
                 warn "boot" "initramfs_images" "No initramfs-*.img found in /boot" \

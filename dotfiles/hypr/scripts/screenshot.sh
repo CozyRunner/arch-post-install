@@ -87,7 +87,7 @@ get_active_display() {
     local cursor cx cy
     cursor="$(hyprctl cursorpos 2>/dev/null || echo "")"
 
-    if [[ -n "$cursor" && "$cursor" =~ ([0-9]+),[[:space:]]*([0-9]+) ]]; then
+    if [[ -n "$cursor" && "$cursor" =~ (-?[0-9]+),[[:space:]]*(-?[0-9]+) ]]; then
         cx="${BASH_REMATCH[1]}"
         cy="${BASH_REMATCH[2]}"
 

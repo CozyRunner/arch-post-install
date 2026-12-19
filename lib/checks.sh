@@ -67,12 +67,11 @@ reset_checks() {
 # `fix_cmd_is_safe` rejects the constructs that enable this. It is an
 # allowlist, not a blocklist: anything not positively recognised is refused.
 
-# Commands permitted to start a segment of a remediation command.
+# Commands permitted to invoke in a remediation command.
 FIX_CMD_ALLOWED_CMDS="sudo pacman yay paru pikaur systemctl journalctl ufw
     timedatectl hostnamectl locale-gen locale-conf localectl tee chmod chown
-    rm cp mv mkdir ln install sed awk grep cat find head tail wc sort uniq
-    usermod gpasswd groupadd useradd chpasswd passwd visudo mkinitcpio
-    paccache efibootmgr grub-mkconfig dracupgrub blkid lsblk findmnt ip
+    mkdir ln mount sed grep cat usermod gpasswd mkinitcpio
+    paccache efibootmgr grub-mkconfig blkid lsblk findmnt ip
     rfkill bluetoothctl modprobe sysctl hwclock nmcli resolvectl fstrim
     systemctl-sysusers bootctl update-grub echo printf xargs flatpak
     ./install.sh"
@@ -98,21 +97,46 @@ fix_cmd_is_safe() {
     local danger=$'[\x60;<>$]'
     [[ "${cmd}" =~ ${danger} ]] && return 1
     [[ "${cmd}" == *$'\n'* || "${cmd}" == *$'\r'* ]] && return 1
-    # `&` is only ever valid as the `&&` operator here.
-    [[ "${cmd}" == *'&'* && "${cmd}" != *'&&'* ]] && return 1
+    # `&` is only valid inside the `&&` operator; reject any lone/trailing `&`.
+    local cmd_no_and="${cmd//&&/}"
+    [[ "${cmd_no_and}" == *'&'* ]] && return 1
 
     # Quotes must be balanced, else a trailing quote can swallow the rest.
     local single="${cmd//[^\']/}" double="${cmd//[^\"]/}"
     (( ${#single} % 2 == 0 )) || return 1
     (( ${#double} % 2 == 0 )) || return 1
 
-    # Every command segment must start with an allowlisted command.
+    # Every command segment must start with an allowlisted command, and wrappers
+    # like `sudo` / `xargs` must wrap an allowlisted command as well.
     local segment
     while IFS= read -r segment; do
         segment="${segment#"${segment%%[![:space:]]*}"}"
         [[ -z "${segment}" ]] && continue
-        local first="${segment%%[[:space:]]*}"
+
+        local -a tokens=()
+        local _seg_noglob=0
+        [[ $- == *f* ]] && _seg_noglob=1
+        set -f
+        # shellcheck disable=SC2206
+        tokens=(${segment})
+        [[ ${_seg_noglob} -eq 0 ]] && set +f
+        [[ ${#tokens[@]} -eq 0 ]] && continue
+
+        local idx=0 first="${tokens[0]}"
         _fix_cmd_allowed "${first}" || return 1
+
+        while [[ "${first}" == "sudo" || "${first}" == "xargs" ]]; do
+            idx=$((idx + 1))
+            while (( idx < ${#tokens[@]} )) && [[ "${tokens[idx]}" == -* ]]; do
+                case "${tokens[idx]}" in
+                    -i|--login|-s|--shell|-u|--user) return 1 ;;
+                esac
+                idx=$((idx + 1))
+            done
+            (( idx < ${#tokens[@]} )) || return 1
+            first="${tokens[idx]}"
+            _fix_cmd_allowed "${first}" || return 1
+        done
     done < <(sed -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/|/\n/g' <<< "${cmd}")
 
     return 0
@@ -178,6 +202,21 @@ register_check() {
     if [[ "${JSON_OUTPUT:-false}" != true && "${DOCTOR_MODE:-false}" != true ]]; then
         print_check_result "${status}" "${name}" "${message}" "${details}"
     fi
+}
+
+# Unpack an 8-field US-delimited CHECKS_RESULTS record into CHECK_FIELD_VALUES[]
+# without truncating on embedded newlines inside any field.
+unpack_check_record() {
+    local _rec="$1"
+    CHECK_FIELD_VALUES=()
+    while [[ "${_rec}" == *"${CHECK_FIELD_SEP}"* ]]; do
+        CHECK_FIELD_VALUES+=("${_rec%%"${CHECK_FIELD_SEP}"*}")
+        _rec="${_rec#*"${CHECK_FIELD_SEP}"}"
+    done
+    CHECK_FIELD_VALUES+=("${_rec}")
+    while (( ${#CHECK_FIELD_VALUES[@]} < 8 )); do
+        CHECK_FIELD_VALUES+=("")
+    done
 }
 
 pass() {
@@ -280,8 +319,8 @@ assert_service_enabled() {
 
     if ! service_exists "${svc}"; then
         warn "${category}" "${name}" "Unit '${svc}' not found on system" \
-             "Service unit does not exist in systemd paths" \
-             "Verify package providing '${svc}' is installed" \
+             "Service unit does not exist in systemd paths — verify package providing '${svc}' is installed" \
+             "" \
              "exists and enabled" "not found"
         return 1
     fi
@@ -333,7 +372,9 @@ assert_user_group() {
         return 0
     fi
 
-    if id -nG "${user}" 2>/dev/null | grep -qw "${grp}"; then
+    local user_groups
+    user_groups="$(id -nG "${user}" 2>/dev/null || true)"
+    if [[ " ${user_groups} " == *" ${grp} "* ]]; then
         pass "${category}" "${name}" "User '${user}' is in '${grp}'"
         return 0
     else
@@ -390,7 +431,15 @@ render_json() {
 
     for record in "${CHECKS_RESULTS[@]}"; do
         i=$((i + 1))
-        IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+        unpack_check_record "${record}"
+        cat="${CHECK_FIELD_VALUES[0]}"
+        name="${CHECK_FIELD_VALUES[1]}"
+        status="${CHECK_FIELD_VALUES[2]}"
+        msg="${CHECK_FIELD_VALUES[3]}"
+        details="${CHECK_FIELD_VALUES[4]}"
+        fix="${CHECK_FIELD_VALUES[5]}"
+        exp="${CHECK_FIELD_VALUES[6]}"
+        cur="${CHECK_FIELD_VALUES[7]}"
 
         local esc_cat esc_name esc_stat esc_msg esc_det esc_fix esc_exp esc_cur
         json_escape_var esc_cat "${cat}"

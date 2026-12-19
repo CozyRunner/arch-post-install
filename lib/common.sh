@@ -235,12 +235,10 @@ get_chassis_type() {
         local type_num
         type_num="$(cat /sys/class/dmi/id/chassis_type 2>/dev/null || echo "")"
         case "${type_num}" in
-            8|9|10|11|12|14|30|31|32) echo "laptop" ;;
-            3|4|5|6|7|15|16|24) echo "desktop" ;;
-            17|23) echo "server" ;;
-            *) echo "unknown" ;;
+            8|9|10|11|12|14|30|31|32) echo "laptop"; return 0 ;;
+            3|4|5|6|7|15|16|24) echo "desktop"; return 0 ;;
+            17|23) echo "server"; return 0 ;;
         esac
-        return 0
     fi
     if [[ -d /sys/class/power_supply ]]; then
         if ls /sys/class/power_supply/BAT* &>/dev/null; then
@@ -248,7 +246,7 @@ get_chassis_type() {
             return 0
         fi
     fi
-    echo "desktop"
+    echo "unknown"
 }
 
 is_laptop() {

@@ -61,7 +61,7 @@ check_packages() {
     fi
 
     # 4. Profile packages (e.g. config/hyprland.yaml or configured profile)
-    local profile_yaml="${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml"
+    local profile_yaml="${CUSTOM_CONFIG:-${CONFIG_DIR}/${PROFILE:-${DEFAULT_PROFILE}}.yaml}"
     if [[ -f "${profile_yaml}" ]]; then
         local -a profile_pkgs=()
         while IFS= read -r pkg; do

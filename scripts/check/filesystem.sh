@@ -77,18 +77,20 @@ health_filesystem() {
         local avail
         avail="$(df -h "${mnt}" 2>/dev/null | tail -1 | awk '{print $4}' || echo "N/A")"
 
-        if [[ "${use_pct}" -ge "${DISK_FAIL_PERCENT}" ]]; then
-            fail "filesystem" "disk_space_${mnt//\//_}" "Critical disk usage on ${mnt}: ${use_pct}% (Available: ${avail})" \
-                 "Disk is nearly full! Free up space to prevent system crashes" \
-                 "sudo paccache -r && sudo journalctl --vacuum-size=100M" \
-                 "< ${DISK_WARN_PERCENT}%" "${use_pct}%"
-        elif [[ "${use_pct}" -ge "${DISK_WARN_PERCENT}" ]]; then
-            warn "filesystem" "disk_space_${mnt//\//_}" "High disk usage on ${mnt}: ${use_pct}% (Available: ${avail})" \
-                 "Clean pacman cache or unnecessary files" \
-                 "sudo paccache -rk2" \
-                 "< ${DISK_WARN_PERCENT}%" "${use_pct}%"
-        else
-            pass "filesystem" "disk_space_${mnt//\//_}" "Disk usage on ${mnt}: ${use_pct}% (Available: ${avail})"
+        if [[ -n "${use_pct}" && "${use_pct}" =~ ^[0-9]+$ ]]; then
+            if [[ "${use_pct}" -ge "${DISK_FAIL_PERCENT}" ]]; then
+                fail "filesystem" "disk_space_${mnt//\//_}" "Critical disk usage on ${mnt}: ${use_pct}% (Available: ${avail})" \
+                     "Disk is nearly full! Free up space to prevent system crashes" \
+                     "sudo paccache -r && sudo journalctl --vacuum-size=100M" \
+                     "< ${DISK_WARN_PERCENT}%" "${use_pct}%"
+            elif [[ "${use_pct}" -ge "${DISK_WARN_PERCENT}" ]]; then
+                warn "filesystem" "disk_space_${mnt//\//_}" "High disk usage on ${mnt}: ${use_pct}% (Available: ${avail})" \
+                     "Clean pacman cache or unnecessary files" \
+                     "sudo paccache -rk2" \
+                     "< ${DISK_WARN_PERCENT}%" "${use_pct}%"
+            else
+                pass "filesystem" "disk_space_${mnt//\//_}" "Disk usage on ${mnt}: ${use_pct}% (Available: ${avail})"
+            fi
         fi
 
         # Check inode usage
@@ -109,7 +111,8 @@ health_filesystem() {
     local -a ro_mounts=()
     while IFS= read -r ro_mnt; do
         [[ -n "${ro_mnt}" ]] && ro_mounts+=("${ro_mnt}")
-    done < <(findmnt -n -o TARGET,OPTIONS 2>/dev/null | grep -E '\b(ext[234]|btrfs|xfs|f2fs)\b' | grep -E '\bro\b' | awk '{print $1}' || true)
+    done < <(findmnt -l -n -o TARGET,FSTYPE,OPTIONS 2>/dev/null \
+        | awk '$2 ~ /^(ext[234]|btrfs|xfs|f2fs)$/ && $3 ~ /(^|,)ro(,|$)/ {print $1}' || true)
 
     if [[ ${#ro_mounts[@]} -gt 0 ]]; then
         fail "filesystem" "readonly_mounts" "Writable filesystem remounted as read-only: ${ro_mounts[*]}" \
@@ -123,12 +126,12 @@ health_filesystem() {
     if command_exists smartctl; then
         if is_root || has_sudo; then
             local smart_errors=0
-            for disk in /dev/sd[a-z] /dev/nvme[0-9]n[0-9]; do
+            for disk in /dev/sd[a-z] /dev/vd[a-z] /dev/nvme[0-9]n[0-9] /dev/mmcblk[0-9]; do
                 [[ ! -b "${disk}" ]] && continue
                 if sudo smartctl -H "${disk}" 2>/dev/null | grep -q "PASSED"; then
                     pass "filesystem" "smart_${disk##*/}" "SMART health on ${disk}: PASSED"
                 else
-                    ((smart_errors++))
+                    smart_errors=$((smart_errors + 1))
                     warn "filesystem" "smart_${disk##*/}" "SMART health warning on ${disk}"
                 fi
             done
