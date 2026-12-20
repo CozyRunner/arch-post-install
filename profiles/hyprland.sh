@@ -41,25 +41,31 @@ setup_hyprland() {
         user_mode="$(yaml_value "${user_cfg}" "theme.mode" 2>/dev/null || true)"
     fi
 
-    local target_color_scheme="prefer-dark" target_gtk_theme="Adwaita-dark"
+    local target_color_scheme="prefer-dark" target_gtk_theme="Adwaita-dark" target_icon_theme="Papirus-Dark"
     if [[ "${user_mode}" == "light" ]]; then
         target_color_scheme="prefer-light"
         target_gtk_theme="Adwaita"
+        target_icon_theme="Papirus-Light"
+    fi
+    if [[ -x "${DOTFILES_DIR}/hypr/scripts/sync_theme.sh" ]]; then
+        local resolved_icons=""
+        resolved_icons="$(bash "${DOTFILES_DIR}/hypr/scripts/sync_theme.sh" --icon-theme "${user_scheme:-glassmorphism}" "${user_mode:-dark}" 2>/dev/null || true)"
+        [[ -n "${resolved_icons}" ]] && target_icon_theme="${resolved_icons}"
     fi
 
     if command -v gsettings &>/dev/null; then
-        log_info "Applying GTK theme defaults (${target_color_scheme})"
+        log_info "Applying GTK theme defaults (${target_color_scheme}, icons: ${target_icon_theme})"
         local gtk_ok=true
         if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
             gsettings set org.gnome.desktop.interface color-scheme "${target_color_scheme}" 2>/dev/null || gtk_ok=false
             gsettings set org.gnome.desktop.interface gtk-theme "${target_gtk_theme}" 2>/dev/null || gtk_ok=false
-            gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+            gsettings set org.gnome.desktop.interface icon-theme "${target_icon_theme}" 2>/dev/null || true
         elif command -v dbus-run-session &>/dev/null; then
             dbus-run-session -- bash -c '
                 gsettings set org.gnome.desktop.interface color-scheme "$1"
                 gsettings set org.gnome.desktop.interface gtk-theme "$2"
-                gsettings set org.gnome.desktop.interface icon-theme "Papirus-Dark"
-            ' _ "${target_color_scheme}" "${target_gtk_theme}" 2>/dev/null || gtk_ok=false
+                gsettings set org.gnome.desktop.interface icon-theme "$3"
+            ' _ "${target_color_scheme}" "${target_gtk_theme}" "${target_icon_theme}" 2>/dev/null || gtk_ok=false
         else
             gtk_ok=false
         fi

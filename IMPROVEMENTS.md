@@ -7,7 +7,7 @@ Prioritized list of defects and structural improvements identified during a full
 Every entry cites `file:line` and, where the defect is behavioural, a concrete reproduction or measurement so it can be confirmed without re-reading the whole engine.
 
 **Historical baseline (initial review):** `make test` passed 5/5 suites, 66 assertions, ~3m33s.  
-**Current test coverage:** 6/6 suites, 216 assertions (`test_regressions.sh`: 149, `test_framework.sh`: 14, `test_cli.sh`: 9, `test_json.sh`: 5, `test_categories.sh`: 8, `test_plan.sh`: 31).
+**Current test coverage:** 6/6 suites, 219 assertions (`test_regressions.sh`: 152, `test_framework.sh`: 14, `test_cli.sh`: 9, `test_json.sh`: 5, `test_categories.sh`: 8, `test_plan.sh`: 31).
 
 ---
 
@@ -40,7 +40,7 @@ Items 1–11 shared a root cause worth naming: the engine *failed silently*. A m
 | 19 | Missing glassmorphism Alacritty themes | Added `glassmorphism-dark.toml` and `glassmorphism-light.toml` |
 | 20 | Documentation drift & stale paths | Synced `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md` |
 
-`tests/test_regressions.sh` (149 assertions) locks these behaviours and the subsequent engine/desktop hardening passes in. Full suite covers **6/6 suites, 216 assertions**.
+`tests/test_regressions.sh` (152 assertions) locks these behaviours and the subsequent engine/desktop hardening passes in. Full suite covers **6/6 suites, 219 assertions**.
 
 **Still open:** None — items 1–20, all regression-test fixtures, and desktop/UX hardening items below are complete.
 

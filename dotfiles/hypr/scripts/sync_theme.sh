@@ -66,6 +66,44 @@ resolve_file() {
     fi
 }
 
+# Resolve the best installed icon theme matching active SCHEME and MODE
+resolve_icon_theme() {
+    local scheme="${1:-$SCHEME}"
+    local mode="${2:-$MODE}"
+    local -a candidates=()
+
+    case "${scheme}:${mode}" in
+        gruvbox:light)    candidates=("Gruvbox-Plus-Light" "Papirus-Light" "breeze" "Adwaita") ;;
+        gruvbox:dark)     candidates=("Gruvbox-Plus-Dark" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        catppuccin:light) candidates=("Catppuccin-Latte" "Papirus-Light" "breeze" "Adwaita") ;;
+        catppuccin:dark)  candidates=("Catppuccin-Mocha" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        tokyonight:light) candidates=("TokyoNight-Light" "Papirus-Light" "breeze" "Adwaita") ;;
+        tokyonight:dark)  candidates=("TokyoNight-SE" "TokyoNight" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        everforest:light) candidates=("Everforest-Light" "Papirus-Light" "breeze" "Adwaita") ;;
+        everforest:dark)  candidates=("Everforest-Dark" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        nord:light)       candidates=("Nordzy" "Papirus-Light" "breeze" "Adwaita") ;;
+        nord:dark)        candidates=("Nordzy-dark" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        rose-pine:light)  candidates=("Rose-Pine-Dawn" "Papirus-Light" "breeze" "Adwaita") ;;
+        rose-pine:dark)   candidates=("Rose-Pine" "Papirus-Dark" "breeze-dark" "Adwaita") ;;
+        *:light)          candidates=("Papirus-Light" "breeze" "Adwaita") ;;
+        *)                candidates=("Papirus-Dark" "breeze-dark" "Adwaita") ;;
+    esac
+
+    local theme
+    for theme in "${candidates[@]}"; do
+        if [[ -d "/usr/share/icons/${theme}" || -d "${HOME}/.local/share/icons/${theme}" ]]; then
+            echo "${theme}"
+            return 0
+        fi
+    done
+
+    if [[ "${mode}" == "light" ]]; then
+        echo "Papirus-Light"
+    else
+        echo "Papirus-Dark"
+    fi
+}
+
 # Build a standalone GTK stylesheet in THEME_CACHE_DIR with chosen colors prepended
 build_gtk_cache_style() {
     local src_dir="$1" color_file="$2" out_name="$3"
@@ -146,11 +184,15 @@ sync_waybar() {
 sync_rofi() {
     echo "Rofi:"
     ensure_cache_dir
-    local src
+    local src icon_theme
     src=$(resolve_file "$ROFI_DIR" "colors" "rasi")
+    icon_theme=$(resolve_icon_theme "$SCHEME" "$MODE")
     if [[ -n "$src" && -f "$ROFI_DIR/$src" ]]; then
-        cp "$ROFI_DIR/$src" "$THEME_CACHE_DIR/rofi-colors.rasi"
-        echo "  ✓ rofi-colors.rasi ← $src"
+        {
+            cat "$ROFI_DIR/$src"
+            printf '\nconfiguration {\n    icon-theme: "%s";\n}\n' "$icon_theme"
+        } > "$THEME_CACHE_DIR/rofi-colors.rasi"
+        echo "  ✓ rofi-colors.rasi ← $src (icons: $icon_theme)"
     else
         echo "  ✗ rofi-colors.rasi — no matching file found"
     fi
@@ -218,9 +260,11 @@ sync_hyprland() {
 sync_hyprlock() {
     echo "Hyprlock:"
     ensure_cache_dir
-    if [[ -f "$HYPR_DIR/hyprlock-colors-${MODE}.conf" ]]; then
-        cp "$HYPR_DIR/hyprlock-colors-${MODE}.conf" "$THEME_CACHE_DIR/hyprlock-colors.conf"
-        echo "  ✓ hyprlock-colors.conf ← hyprlock-colors-${MODE}.conf"
+    local src
+    src=$(resolve_file "$HYPR_DIR" "hyprlock-colors" "conf")
+    if [[ -n "$src" && -f "$HYPR_DIR/$src" ]]; then
+        cp "$HYPR_DIR/$src" "$THEME_CACHE_DIR/hyprlock-colors.conf"
+        echo "  ✓ hyprlock-colors.conf ← $src"
     else
         echo "  ✗ hyprlock-colors.conf — no matching file found"
     fi
@@ -229,13 +273,29 @@ sync_hyprlock() {
 sync_ohmyposh() {
     echo "Oh My Posh:"
     ensure_cache_dir
-    local src="theme.json"
+    local base_src="theme.json"
     if [[ "$MODE" == "light" && -f "$OHMYPOSH_DIR/latte.omp.json" ]]; then
-        src="latte.omp.json"
+        base_src="latte.omp.json"
     fi
-    if [[ -f "$OHMYPOSH_DIR/$src" ]]; then
-        cp "$OHMYPOSH_DIR/$src" "$THEME_CACHE_DIR/ohmyposh.omp.json"
-        echo "  ✓ ohmyposh.omp.json ← $src"
+
+    local scheme_file="$OHMYPOSH_DIR/${SCHEME}-${MODE}.omp.json"
+    local palettes_file="$OHMYPOSH_DIR/palettes.json"
+    if [[ -f "$scheme_file" ]]; then
+        cp "$scheme_file" "$THEME_CACHE_DIR/ohmyposh.omp.json"
+        echo "  ✓ ohmyposh.omp.json ← ${SCHEME}-${MODE}.omp.json"
+    elif [[ -f "$palettes_file" && -f "$OHMYPOSH_DIR/$base_src" ]] && command -v jq &>/dev/null; then
+        local key="${SCHEME}-${MODE}"
+        if jq -e --arg k "$key" '.[$k] != null' "$palettes_file" >/dev/null 2>&1; then
+            jq --slurpfile p "$palettes_file" --arg k "$key" '.palette = ($p[0][$k])' \
+                "$OHMYPOSH_DIR/$base_src" > "$THEME_CACHE_DIR/ohmyposh.omp.json"
+            echo "  ✓ ohmyposh.omp.json ← $base_src (palette: $key)"
+        else
+            cp "$OHMYPOSH_DIR/$base_src" "$THEME_CACHE_DIR/ohmyposh.omp.json"
+            echo "  ✓ ohmyposh.omp.json ← $base_src"
+        fi
+    elif [[ -f "$OHMYPOSH_DIR/$base_src" ]]; then
+        cp "$OHMYPOSH_DIR/$base_src" "$THEME_CACHE_DIR/ohmyposh.omp.json"
+        echo "  ✓ ohmyposh.omp.json ← $base_src"
     else
         echo "  ✗ ohmyposh.omp.json — no matching file found"
     fi
@@ -245,7 +305,9 @@ sync_fish() {
     echo "Fish:"
     ensure_cache_dir
     local src="${MODE}.fish"
-    if [[ "$MODE" == "light" && "$SCHEME" == "catppuccin" && -f "$FISH_DIR/themes/catppuccin_latte.fish" ]]; then
+    if [[ -f "$FISH_DIR/themes/${SCHEME}-${MODE}.fish" ]]; then
+        src="${SCHEME}-${MODE}.fish"
+    elif [[ "$MODE" == "light" && "$SCHEME" == "catppuccin" && -f "$FISH_DIR/themes/catppuccin_latte.fish" ]]; then
         src="catppuccin_latte.fish"
     elif [[ "$MODE" == "dark" && "$SCHEME" == "catppuccin" && -f "$FISH_DIR/themes/catppuccin_mocha.fish" ]]; then
         src="catppuccin_mocha.fish"
@@ -355,6 +417,10 @@ case "${1:-}" in
     --validate)
         do_validate
         exit $?
+        ;;
+    --icon-theme)
+        resolve_icon_theme "${2:-$SCHEME}" "${3:-$MODE}"
+        exit 0
         ;;
     --component)
         COMPONENT="${2:-}"

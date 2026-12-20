@@ -1522,6 +1522,59 @@ EOF
     else
         fail "Waybar themes, Alacritty dark presets, and Alacritty runtime theme sync are complete"
     fi
+
+    # 24. Theme icons & full per-scheme colors across Rofi, Hyprlock, Fish, OhMyPosh, and Theme Picker
+    tp_rendered="$(
+        CURRENT_MODE=dark ACTIVE_SCHEME=catppuccin bash -c '
+            eval "$(sed -n "/^format_scheme_row/,/^ROFI_COLOR_ARGS/p" "'"${ROOT_DIR}"'/dotfiles/hypr/scripts/theme_picker.sh" | head -n -2)"
+            printf "%b\n" "$options"
+        ' 2>/dev/null || true
+    )"
+    if ! grep -rn 'Slot-Beauty-Dark-Icons' "${ROOT_DIR}/dotfiles/rofi/" >/dev/null 2>&1 && \
+       grep -q 'format_scheme_row' "${ROOT_DIR}/dotfiles/hypr/scripts/theme_picker.sh" && \
+       ! grep -q '●</span><span' "${ROOT_DIR}/dotfiles/hypr/scripts/theme_picker.sh" && \
+       grep -q -- '-markup-rows' "${ROOT_DIR}/dotfiles/hypr/scripts/theme_picker.sh" && \
+       ! grep -qE '&([^a]|a[^m]|am[^p]|amp[^;])' <<< "${tp_rendered}" && \
+       grep -q 'Rosé Pine' <<< "${tp_rendered}"; then
+        ok
+    else
+        fail "Rofi drops missing Slot-Beauty icon reference and theme_picker emits valid Pango markup"
+    fi
+
+    theme_matrix_ok=true
+    for s in catppuccin tokyonight gruvbox everforest nord rose-pine glassmorphism; do
+        for m in dark light; do
+            [[ -s "${ROOT_DIR}/dotfiles/hypr/hyprlock-colors-${s}-${m}.conf" ]] || { theme_matrix_ok=false; break 2; }
+            jq -e --arg k "${s}-${m}" '.[$k] != null' "${ROOT_DIR}/dotfiles/ohmyposh/palettes.json" >/dev/null 2>&1 || { theme_matrix_ok=false; break 2; }
+            if [[ "${s}" != "catppuccin" ]]; then
+                [[ -s "${ROOT_DIR}/dotfiles/fish/themes/${s}-${m}.fish" ]] || { theme_matrix_ok=false; break 2; }
+            fi
+        done
+    done
+    if [[ "${theme_matrix_ok}" == true ]]; then
+        ok
+    else
+        fail "All 7 schemes x 2 modes exist for Hyprlock, OhMyPosh palettes.json, and Fish"
+    fi
+
+    sync_gruv_cache="${TMP_DIR}/gruv_cache"
+    sync_gruv_xdg="${TMP_DIR}/gruv_xdg"
+    sync_gruv_cfg="${TMP_DIR}/gruv_cfg"
+    mkdir -p "${sync_gruv_xdg}"
+    printf 'light\n' > "${sync_gruv_xdg}/theme_mode"
+    printf 'gruvbox\n' > "${sync_gruv_xdg}/theme_scheme"
+    XDG_CACHE_HOME="${sync_gruv_xdg}" XDG_CONFIG_HOME="${sync_gruv_cfg}" THEME_CACHE_DIR="${sync_gruv_cache}" \
+        bash "${ROOT_DIR}/dotfiles/hypr/scripts/sync_theme.sh" --all >/dev/null 2>&1 || true
+    gruv_rofi_icon="$(grep -oE 'icon-theme:[[:space:]]*"[^"]+"' "${sync_gruv_cache}/rofi-colors.rasi" 2>/dev/null || true)"
+    gruv_omp_blue="$(jq -r '.palette.blue // ""' "${sync_gruv_cache}/ohmyposh.omp.json" 2>/dev/null || true)"
+    if [[ -n "${gruv_rofi_icon}" && "${gruv_omp_blue}" == "#075c6e" ]] && \
+       grep -q '7c5600' "${sync_gruv_cache}/fish-theme.fish" && \
+       grep -q 'rgba(251, 241, 199' "${sync_gruv_cache}/hyprlock-colors.conf"; then
+        ok
+    else
+        fail "sync_theme.sh applies per-scheme icon-theme, OhMyPosh, Fish, and Hyprlock colors cleanly" \
+             "rofi=${gruv_rofi_icon}, omp=${gruv_omp_blue}"
+    fi
 }
 
 

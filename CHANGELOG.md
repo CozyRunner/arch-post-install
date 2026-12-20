@@ -4,6 +4,20 @@ All notable changes to the Arch Post-Install project are documented in this file
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-12-20]
+
+### Added
+- `dotfiles/hypr/hyprlock-colors-{scheme}-{mode}.conf`, `dotfiles/fish/themes/{scheme}-{mode}.fish`, `dotfiles/ohmyposh/palettes.json`:
+  - Added full 7-scheme × 2-mode (`dark` and WCAG-AA `light`) palettes for Hyprlock, Fish, and Oh My Posh so lockscreen cards, shell syntax highlighting, and prompt pills match every desktop color scheme cleanly.
+- `dotfiles/hypr/scripts/sync_theme.sh`:
+  - Added `resolve_icon_theme` (`--icon-theme`) to select the best installed icon pack per scheme & light/dark mode (e.g., `Gruvbox-Plus-{Dark,Light}` for Gruvbox, falling back cleanly to `Papirus-{Dark,Light}` / `breeze` / `Adwaita`) and inject `configuration { icon-theme: ...; }` into `~/.cache/arch-theme/rofi-colors.rasi`.
+
+### Changed
+- `dotfiles/hypr/scripts/theme_picker.sh`, `dotfiles/rofi/theme-picker.rasi`:
+  - Added theme-matched colored Nerd Font icons and bold titles adapted to light/dark contrast plus an `[active]` badge via Rofi `-markup-rows`, Pango-escaped `&`/`<`/`>` characters (fixing `Rosé Pine` failing Pango markup parsing and rendering as `DDD` in Rofi), updated selected row styling in `theme-picker.rasi` (`@bg-sel` + `@accent` border) so selected icons/titles remain legible, and changed placeholder `"buscar tema..."` to `"Search theme..."`.
+- `dotfiles/hypr/scripts/toggle_theme.sh`, `profiles/hyprland.sh`, `dotfiles/rofi/{launchpad,modern}.rasi`, `Makefile`, `tests/test_regressions.sh`:
+  - Wired `toggle_theme.sh` and `profiles/hyprland.sh` to `resolve_icon_theme`, replaced nonexistent `Slot-Beauty-Dark-Icons` in Rofi themes with `Papirus-Dark`, validated `palettes.json` in `make lint`, and added theme-matrix regression checks.
+
 ## [2026-12-19]
 
 ### Security

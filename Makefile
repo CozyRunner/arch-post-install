@@ -134,7 +134,7 @@ lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, Fish, Rofi, and K
 	@echo "Validating YAML configs..."
 	@for f in config/*.yaml; do yq '.' "$$f" >/dev/null || exit 1; done
 	@echo "Validating strict JSON configs..."
-	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/theme.json; do jq empty "$$f" >/dev/null || exit 1; done
+	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/palettes.json dotfiles/ohmyposh/theme.json; do jq empty "$$f" >/dev/null || exit 1; done
 	@if command -v luac &>/dev/null; then \
 		echo "Validating Lua configs..."; \
 		for f in dotfiles/hypr/*.lua dotfiles/hypr/config/*.lua dotfiles/hypr/config/keybinds/*.lua dotfiles/hypr/themes/presets/*.lua; do luac -p "$$f" || exit 1; done; \

@@ -58,11 +58,20 @@ echo "🎨 Activating: ${SCHEME^} (${TARGET_MODE} mode)…"
 echo "$TARGET_MODE" > "$THEME_STATE"
 
 # ── Apply GTK / Kvantum / Wallpaper per mode ─────────────────
+TARGET_ICON_THEME="$("$SCRIPT_DIR/sync_theme.sh" --icon-theme "$SCHEME" "$TARGET_MODE" 2>/dev/null || echo "")"
+if [[ -z "$TARGET_ICON_THEME" ]]; then
+    if [[ "$TARGET_MODE" == "light" ]]; then
+        TARGET_ICON_THEME="Papirus-Light"
+    else
+        TARGET_ICON_THEME="Papirus-Dark"
+    fi
+fi
+
 if [[ "$TARGET_MODE" == "light" ]]; then
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
-    if [[ -d "/usr/share/icons/Papirus-Light" || -d "$HOME/.local/share/icons/Papirus-Light" ]]; then
-        gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Light' 2>/dev/null || true
+    if [[ -d "/usr/share/icons/${TARGET_ICON_THEME}" || -d "$HOME/.local/share/icons/${TARGET_ICON_THEME}" ]]; then
+        gsettings set org.gnome.desktop.interface icon-theme "${TARGET_ICON_THEME}" 2>/dev/null || true
     fi
     gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
@@ -82,8 +91,8 @@ if [[ "$TARGET_MODE" == "light" ]]; then
 else
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
-    if [[ -d "/usr/share/icons/Papirus-Dark" || -d "$HOME/.local/share/icons/Papirus-Dark" ]]; then
-        gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+    if [[ -d "/usr/share/icons/${TARGET_ICON_THEME}" || -d "$HOME/.local/share/icons/${TARGET_ICON_THEME}" ]]; then
+        gsettings set org.gnome.desktop.interface icon-theme "${TARGET_ICON_THEME}" 2>/dev/null || true
     fi
     gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true

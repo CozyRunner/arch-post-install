@@ -81,7 +81,7 @@ entry {
     background-color: @bg-sel;
     text-color:       @fg;
     cursor:           text;
-    placeholder:      "buscar tema...";
+    placeholder:      "Search theme...";
     placeholder-color: @fg-dim;
     font:             "JetBrainsMono Nerd Font 13";
     vertical-align:   0.5;
@@ -118,9 +118,15 @@ element {
 }
 
 element selected.normal {
-    background-color: @accent;
-    text-color:       @bg;
+    background-color: @bg-sel;
+    border:           1px;
+    border-color:     @accent;
+    text-color:       @fg;
     border-radius:    12px;
+}
+
+element selected.normal element-text {
+    text-color:       @fg;
 }
 
 element-icon {

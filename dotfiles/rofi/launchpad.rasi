@@ -1,7 +1,7 @@
 configuration {
     modi:                "drun";
     show-icons:          true;
-    icon-theme:          "Slot-Beauty-Dark-Icons";
+    icon-theme:          "Papirus-Dark";
     drun-display-format: "{name}";
     display-drun:        "";
     font:                "JetBrainsMono Nerd Font 11";
