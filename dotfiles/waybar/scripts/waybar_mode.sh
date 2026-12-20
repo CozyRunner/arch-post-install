@@ -64,10 +64,15 @@ has_wayland_session() {
     if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
         return 0
     fi
-    local sock
-    sock="$(ls /run/user/"$(id -u)"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 || true)"
+    local sock="" candidate
+    for candidate in "/run/user/$(id -u)"/wayland-*; do
+        [[ -e "$candidate" && "$candidate" != *.lock ]] || continue
+        sock="$candidate"
+        break
+    done
     if [[ -n "$sock" ]]; then
-        export WAYLAND_DISPLAY="$(basename "$sock")"
+        WAYLAND_DISPLAY="$(basename "$sock")"
+        export WAYLAND_DISPLAY
         return 0
     fi
     return 1

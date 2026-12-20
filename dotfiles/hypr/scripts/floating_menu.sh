@@ -22,7 +22,6 @@ if [[ ! -f "$ROFI_THEME" ]]; then
     [[ -f "$REPO_ROFI_THEME" ]] && ROFI_THEME="$REPO_ROFI_THEME"
 fi
 
-TERM_APP="${TERMINAL:-kitty}"
 EDITOR_APP="${EDITOR:-nvim}"
 USER_NAME="${USER:-$(whoami)}"
 

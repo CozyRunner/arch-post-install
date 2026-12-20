@@ -246,7 +246,12 @@ SUB_EOF
 
 # ── 6. Fully Configured System Test (0 changes scenario) ──────────────────────
 
-cur_host="$(cat /etc/hostname 2>/dev/null | tr -d '[:space:]' || hostname)"
+cur_host=""
+[[ -f /etc/hostname ]] && cur_host="$(tr -d '[:space:]' < /etc/hostname 2>/dev/null || true)"
+if [[ -z "${cur_host}" ]] && command -v hostnamectl &>/dev/null; then
+    cur_host="$(hostnamectl hostname 2>/dev/null || true)"
+fi
+[[ -z "${cur_host}" ]] && cur_host="$(hostname 2>/dev/null || true)"
 cur_tz=""
 [[ -L /etc/localtime ]] && cur_tz="$(readlink /etc/localtime 2>/dev/null | sed 's|.*/zoneinfo/||')"
 [[ -z "${cur_tz}" ]] && cur_tz="UTC"

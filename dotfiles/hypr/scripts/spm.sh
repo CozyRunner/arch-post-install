@@ -13,7 +13,6 @@
 
 set -euo pipefail
 
-TERM_APP="${TERMINAL:-kitty}"
 WINDOW_TITLE="Simple Package Manager (SPM)"
 WINDOW_CLASS="large-floating-term"
 _SPM_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

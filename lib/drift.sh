@@ -127,7 +127,6 @@ _render_drift_json() {
     printf '  },\n'
 
     printf '  "untracked_pacman": ['
-    total=${#drift_pacman[@]}
     i=0
     for pkg in "${drift_pacman[@]}"; do
         i=$((i + 1))
@@ -138,7 +137,6 @@ _render_drift_json() {
     printf '],\n'
 
     printf '  "untracked_aur": ['
-    total=${#drift_aur[@]}
     i=0
     for pkg in "${drift_aur[@]}"; do
         i=$((i + 1))

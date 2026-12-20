@@ -910,6 +910,7 @@ EOF
         source "${ROOT_DIR}/lib/common.sh" >/dev/null 2>&1
         for sample in "" '"' 'foo"' 'a\b' $'line1\n"line2"\t\\'; do
             esc="$(json_escape "${sample}")"
+            var_esc=""
             json_escape_var var_esc "${sample}"
             [[ "${esc}" == "${var_esc}" ]] || { echo "mismatch"; exit 1; }
             printf '{"v":"%s"}\n' "${esc}" | jq -e . >/dev/null || { echo "invalid"; exit 1; }
@@ -981,6 +982,12 @@ case "$1" in
 esac
 EOF
         chmod +x "${MOCK_BIN}/flatpak"
+        # Mock pacman so check_packages does not exit early on non-Arch CI runners
+        cat > "${MOCK_BIN}/pacman" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+        chmod +x "${MOCK_BIN}/pacman"
         PATH="${MOCK_BIN}:${PATH}" CONFIG_DIR="${CFG_DIR}" bash -c '
             source "'"${ROOT_DIR}"'/lib/common.sh" >/dev/null 2>&1
             source "'"${ROOT_DIR}"'/lib/output.sh" >/dev/null 2>&1

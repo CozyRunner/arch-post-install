@@ -14,7 +14,6 @@
 
 set -euo pipefail
 
-TERM_APP="${TERMINAL:-kitty}"
 ROFI_THEME="${ROFI_THEME:-$HOME/.config/rofi/floating-menu.rasi}"
 _TUI_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

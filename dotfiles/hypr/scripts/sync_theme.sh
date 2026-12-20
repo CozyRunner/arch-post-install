@@ -128,9 +128,16 @@ _launch_wayland_bg() {
     local bin="$1"
     shift
     if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
-        local sock
-        sock=$(ls /run/user/"$(id -u)"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 || true)
-        [[ -n "$sock" ]] && export WAYLAND_DISPLAY="$(basename "$sock")"
+        local sock="" candidate
+        for candidate in "/run/user/$(id -u)"/wayland-*; do
+            [[ -e "$candidate" && "$candidate" != *.lock ]] || continue
+            sock="$candidate"
+            break
+        done
+        if [[ -n "$sock" ]]; then
+            WAYLAND_DISPLAY="$(basename "$sock")"
+            export WAYLAND_DISPLAY
+        fi
     fi
     if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
         if command -v setsid &>/dev/null; then

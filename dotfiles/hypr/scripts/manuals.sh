@@ -35,8 +35,6 @@ if [[ ! -f "$ROFI_THEME" ]]; then
     [[ -f "$REPO_ROFI_THEME" ]] && ROFI_THEME="$REPO_ROFI_THEME"
 fi
 
-TERM_APP="${TERMINAL:-kitty}"
-
 # shellcheck source=./lib_ui.sh
 source "$SCRIPT_DIR/lib_ui.sh"
 
