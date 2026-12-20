@@ -2,7 +2,7 @@
 
 All active shortcuts across `~/.config/hypr/config/keybinds/` (`core.lua`, `utilities.lua`, `media.lua`, `personal.lua`).
 
-> Tip: Press **`SUPER + K`** at any time to open this guide in `glow`, or **`SUPER + ALT + M`** to browse all manuals.
+> Tip: Press **`SUPER + K`** anytime to open this guide in `glow`, or **`SUPER + ALT + M`** to browse all manuals. Paths below are under `~/.config/hypr/scripts/`. Note: `config/user.yaml` overrides can replace defaults.
 
 ---
 
@@ -12,11 +12,11 @@ All active shortcuts across `~/.config/hypr/config/keybinds/` (`core.lua`, `util
 |---|---|---|
 | `SUPER + RETURN` | Launch secondary terminal | `alacritty` |
 | `SUPER + Q` | Launch primary terminal | `kitty` |
-| `SUPER + R` or `SUPER + SPACE` | Application Launcher (Rofi) | `~/.config/hypr/scripts/app_launcher.sh` |
-| `SUPER + D` or `SUPER + I` | Hyprland Control Center | `~/.config/hypr/scripts/floating_menu.sh` |
+| `SUPER + R` or `SUPER + SPACE` | Application Launcher (Rofi) | `app_launcher.sh` |
+| `SUPER + D` or `SUPER + I` | Hyprland Control Center | `floating_menu.sh` |
 | `SUPER + E` | File Manager | `nautilus` |
 | `SUPER + B` | Web Browser | `chromium` |
-| `SUPER + V` | Clipboard History (Clipse) | `~/.config/hypr/scripts/clipboard.sh` |
+| `SUPER + V` | Clipboard History (Clipse) | `clipboard.sh` |
 | `CTRL + SHIFT + Escape` | System Monitor (`btop`) | `kitty -e btop` |
 
 ---
@@ -25,17 +25,17 @@ All active shortcuts across `~/.config/hypr/config/keybinds/` (`core.lua`, `util
 
 | Shortcut | Action | Target / Script |
 |---|---|---|
-| `SUPER + K` | Open Keybindings Guide (`glow`) | `~/.config/hypr/scripts/manuals.sh keybindings` |
-| `SUPER + ALT + M` | Open Manuals & Guides Menu | `~/.config/hypr/scripts/manuals.sh menu` |
-| `SUPER + ALT + T` | Toggle Dark / Light Mode | `~/.config/hypr/scripts/toggle_theme.sh` |
-| `SUPER + SHIFT + T` | Theme Scheme Picker | `~/.config/hypr/scripts/theme_picker.sh` |
-| `SUPER + SHIFT + W` | Local Wallpaper Picker | `~/.config/hypr/scripts/wallpaper_picker.sh` |
-| `SUPER + ALT + W` | WonderWall 4K Wallpaper Browser | `~/.config/hypr/scripts/wonderwall.sh` |
+| `SUPER + K` | Keybindings Guide (`glow`) | `manuals.sh keybindings` |
+| `SUPER + ALT + M` | Manuals & Guides Menu | `manuals.sh menu` |
+| `SUPER + ALT + T` | Toggle Dark / Light Mode | `toggle_theme.sh` |
+| `SUPER + SHIFT + T` | Theme Scheme Picker | `theme_picker.sh` |
+| `SUPER + SHIFT + W` | Local Wallpaper Picker | `wallpaper_picker.sh` |
+| `SUPER + ALT + W` | WonderWall 4K Browser | `wonderwall.sh` |
 | `SUPER + SHIFT + G` | GTK Theme & Icon Settings | `nwg-look` |
-| `SUPER + N` / `SUPER + SHIFT + N` | Toggle Notification Center | `~/.config/hypr/scripts/notification_center.sh toggle` |
-| `SUPER + SHIFT + P` | Simple Package Manager (SPM) | `~/.config/hypr/scripts/spm.sh` |
-| `SUPER + ALT + P` | TUI Applications Hub | `~/.config/hypr/scripts/tui_app.sh menu` |
-| `SUPER + ALT + A` | Keep Awake Menu | `~/.config/hypr/scripts/keep_awake.sh menu` |
+| `SUPER + N` / `SUPER + SHIFT + N` | Notification Center | `notification_center.sh toggle` |
+| `SUPER + SHIFT + P` | Package Manager (SPM) | `spm.sh` |
+| `SUPER + ALT + P` | TUI Applications Hub | `tui_app.sh menu` |
+| `SUPER + ALT + A` | Keep Awake Menu | `keep_awake.sh menu` |
 | `SUPER + ALT + C` | Calendar & Tasks (`calcure`) | `kitty -e calcure` |
 | `SUPER + SHIFT + J` | Terminal Journal (`tjournal`) | `kitty -e tjournal` |
 

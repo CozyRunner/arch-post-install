@@ -54,8 +54,17 @@ menu_appearance() {
         theme_label="󰖔  Toggle Theme  →  Dark"
     fi
 
+    local current_wb_mode wb_mode_label
+    current_wb_mode=$(tr -d '[:space:]' < "${XDG_CACHE_HOME:-$HOME/.cache}/waybar_mode" 2>/dev/null || echo "pro")
+    if [[ "$current_wb_mode" == "minimal" ]]; then
+        wb_mode_label="󰍹  Waybar Mode  →  Pro"
+    else
+        wb_mode_label="󰕮  Waybar Mode  →  Minimal"
+    fi
+
     local options="󰌍  Back to Main Menu
 $theme_label
+$wb_mode_label
 󰸉  Select Theme Scheme
 󰋩  Change Wallpaper
 󰖟  WonderWall (Browse & Download)
@@ -73,6 +82,11 @@ $theme_label
             ;;
         *"Toggle Theme"*)
             bash "$SCRIPTS_DIR/toggle_theme.sh"
+            ;;
+        *"Waybar Mode"*)
+            local wb_script="${XDG_CONFIG_HOME:-$HOME/.config}/waybar/scripts/waybar_mode.sh"
+            [[ -x "$wb_script" ]] || wb_script="$(cd "$SCRIPT_DIR/../../waybar/scripts" 2>/dev/null && pwd)/waybar_mode.sh"
+            bash "$wb_script" toggle
             ;;
         *"Select Theme Scheme"*)
             bash "$SCRIPTS_DIR/theme_picker.sh"

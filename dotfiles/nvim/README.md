@@ -7,10 +7,10 @@ A modern, high-performance [Neovim](https://neovim.io) setup powered by [LazyVim
 ## 🚀 Key Features
 
 - ⚡ **Blazing Fast**: Modular plugin management via [lazy.nvim](https://github.com/folke/lazy.nvim) with lazy-loading on demand.
-- 🔍 **Fuzzy Finding**: [Telescope](https://github.com/nvim-telescope/telescope.nvim) and [Fzf-Lua](https://github.com/ibhagwan/fzf-lua) for lightning-fast file, buffer, and symbol searches.
-- 💡 **IDE Intelligence**: Built-in LSP support with automated Mason installer, autocompletion via `nvim-cmp` or `blink.cmp`, and rich diagnostics.
-- 🌲 **Tree-sitter**: Modern syntax highlighting and AST-based code motions for all major languages.
-- 🎨 **Adaptive Theming**: Synchronized with desktop theme palettes (Catppuccin, Tokyo Night, Gruvbox, etc.).
+- 🔍 **Fuzzy Finding**: [Telescope](https://github.com/nvim-telescope/telescope.nvim) (`lua/plugins/telescope.lua`) for file, buffer, and symbol searches.
+- 💡 **IDE Intelligence**: Built-in LSP support with automated Mason installer, LazyVim completion defaults, and rich diagnostics.
+- 🌲 **Tree-sitter**: Modern syntax highlighting and AST-based code motions (`lua/plugins/treesitter.lua`).
+- 🎨 **Adaptive Light/Dark Mode**: `lua/config/options.lua` reads `~/.cache/theme_mode` to set `vim.opt.background` (`dark`/`light`) with `catppuccin` (`lua/plugins/catppuccin.lua`). Full multi-scheme switching is not managed by `sync_theme.sh`.
 - 📁 **File Explorer**: [Neo-tree](https://github.com/nvim-neo-tree/neo-tree.nvim) with git status indicators and file operations.
 - ⌨️ **Keybind Discovery**: [Which-Key](https://github.com/folke/which-key.nvim) for real-time popup keybinding hints.
 
@@ -18,9 +18,10 @@ A modern, high-performance [Neovim](https://neovim.io) setup powered by [LazyVim
 
 ## 📂 Directory Structure
 
-```
+```text
 ~/.config/nvim/
 ├── init.lua                 # Entry point loading lazy.nvim
+├── LICENSE                  # Apache License 2.0 (LazyVim starter origin)
 ├── lazy-lock.json           # Exact lockfile for reproducible plugin versions
 ├── lazyvim.json             # LazyVim state & extras configuration
 │
@@ -29,11 +30,17 @@ A modern, high-performance [Neovim](https://neovim.io) setup powered by [LazyVim
     │   ├── autocmds.lua     # Custom autocommands
     │   ├── keymaps.lua      # Custom user key mappings
     │   ├── lazy.lua         # LazyVim bootstrap & options
-    │   └── options.lua      # Vim option overrides (tabstop, line numbers, etc.)
+    │   └── options.lua      # Vim option overrides & theme_mode background sync
     │
     └── plugins/             # Custom plugin specs & overrides
-        ├── example.lua      # Plugin override examples
-        └── ...
+        ├── avante.lua       # AI coding assistant integration
+        ├── catppuccin.lua   # Catppuccin colorscheme configuration
+        ├── example.lua      # Upstream LazyVim example spec
+        ├── lint.lua         # Linter configuration
+        ├── live-server.lua  # Local web dev live-server plugin
+        ├── markdown-preview.lua # Browser-based Markdown preview
+        ├── telescope.lua    # Telescope fuzzy finder overrides
+        └── treesitter.lua   # Tree-sitter parser & highlight config
 ```
 
 ---

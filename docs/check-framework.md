@@ -23,21 +23,23 @@ graph LR
 - **Root-Cause Diagnostics (`doctor`)**: Translates `WARN` and `FAIL` findings into clear state comparisons (`Expected` vs `Current`), diagnostic details, and actionable copy-paste remediation commands.
 - **Read-Only Safety**: All check, health, doctor, and status commands are strictly non-destructive.
 - **Non-Root Friendly**: Can be executed by regular unprivileged users without requiring mandatory `sudo`.
-- **Hard Dependency on `yq`**: All YAML declarations are evaluated via `yq` (v4+); if absent, the framework safely halts with exit code 4 (`DEP`) rather than misreporting state on empty configs. `jq` is required for structured JSON output (`--json`).
+- **Hard Dependency on `yq`**: All YAML declarations are evaluated via `yq` (v4+); if absent, the framework safely halts with exit code 4 (`DEP`) rather than misreporting state on empty configs. `--json` output is rendered in pure bash (`lib/checks.sh`) with no `jq` dependency (`jq` is used by `tests/test_json.sh` and Waybar helper scripts).
 
 ---
 
 ## 2. Directory Structure
 
-```
+```text
 arch-post-install/
 ├── bin/
 │   └── arch-postinstall       # Unified CLI entry point
 ├── lib/
-│   ├── common.sh              # System introspection, YAML parser (yq), privilege checks
+│   ├── common.sh              # System introspection, privilege checks, JSON escaping
+│   ├── yaml.sh                # Shared yq YAML parser helpers (used by both engines)
 │   ├── output.sh              # Terminal formatting, TTY detection, scorecards, headers
-│   ├── checks.sh              # Check accumulator, assertions API, JSON serializer
+│   ├── checks.sh              # Check accumulator, assertions API, pure-bash JSON serializer
 │   ├── doctor.sh              # Diagnostic analysis and remediation generator
+│   ├── drift.sh               # Explicitly installed vs declared package drift detector
 │   └── planner.sh             # Dry-run execution planner (desired vs current state)
 ├── scripts/
 │   └── check/                 # Category validation & health check modules
@@ -58,6 +60,7 @@ arch-post-install/
 ├── config/
 │   ├── base.yaml              # Core declarative package and system specification
 │   ├── hyprland.yaml          # Desktop profile declarative specification
+│   ├── user.yaml              # User keybinding overrides and theme preferences
 │   └── checks.conf            # Check thresholds, timeouts, and override rules
 └── tests/
     ├── test_runner.sh         # Master test harness
@@ -66,7 +69,7 @@ arch-post-install/
     ├── test_json.sh           # JSON schema and ANSI compliance tests
     ├── test_categories.sh     # Mocked assertion category tests
     ├── test_plan.sh           # Planner state & dry-run tests
-    ├── test_regressions.sh    # Fast regression safety test suite (80 assertions)
+    ├── test_regressions.sh    # Fast regression safety test suite
     └── lint_check_slots.sh    # Static linter for warn/fail remediation slots
 ```
 
@@ -87,8 +90,21 @@ arch-post-install/
 # Run diagnostic doctor (analyzes failures with suggested fixes)
 ./bin/arch-postinstall doctor
 
+# Apply suggested remediations interactively (or with -y)
+./bin/arch-postinstall fix
+./bin/arch-postinstall doctor --fix -y
+
 # Run combined status dashboard
 ./bin/arch-postinstall status
+
+# Generate dry-run execution plan
+./bin/arch-postinstall plan --profile hyprland
+
+# Detect explicitly installed packages missing from YAML configs
+./bin/arch-postinstall drift --export
+
+# Launch the installer engine (full | base | dotfiles)
+./bin/arch-postinstall install full --dry-run
 
 # Output clean, parseable JSON
 ./bin/arch-postinstall status --json
@@ -101,7 +117,13 @@ arch-post-install/
 
 | Flag | Long Flag | Description |
 |---|---|---|
+| — | `--fix` | Enter remediation mode (with `doctor`) |
+| `-y` | `--yes` | Non-interactive mode (auto-confirm remediation fixes) |
 | `-j` | `--json` | Output results in valid, ANSI-free JSON schema |
+| — | `--export` | Emit YAML snippet (with `drift`) |
+| `-d` | `--dry-run` | Preview execution plan without modifying system state |
+| — | `--skip-update` | Skip pacman system upgrade during `install` |
+| — | `--skip-checklist` | Skip pre-flight checklist during `install` |
 | `-v` | `--verbose` | Show verbose diagnostics for all checks |
 | `-q` | `--quiet` | Suppress PASS/SKIP output (show only WARN and FAIL) |
 | `-n` | `--no-color` | Disable ANSI color sequences (respects `NO_COLOR`) |
@@ -209,4 +231,4 @@ fail <category> <name> <message> <details> <fix_cmd> <expected> <current>
 
 Remediations passed to slot 5 (`fix_cmd`) are validated against an allowlist in `fix_cmd_is_safe` (`lib/checks.sh`):
 1. **Forbidden Characters**: Rejects backticks, `;`, `<`, `>`, newlines, unquoted `&`, and all runtime expansion syntax (`$` or `$(...)`). Variables must be expanded at check time, not eval time.
-2. **Allowed Binaries**: Every command or pipeline segment must start with an approved binary from `FIX_CMD_ALLOWED_CMDS` (e.g. `systemctl`, `pacman`, `yay`, `timedatectl`, `chsh`, `chmod`, `btrfs`, `useradd`, `usermod`, `sed`, `install.sh`).
+2. **Allowed Binaries**: Every command or pipeline segment must start with one of the 48 approved entries in `FIX_CMD_ALLOWED_CMDS` (`lib/checks.sh`), such as `sudo`, `pacman`, `yay`, `systemctl`, `ufw`, `timedatectl`, `hostnamectl`, `usermod`, `gpasswd`, `mkinitcpio`, `chmod`, `chown`, `sed`, `xargs`, `flatpak`, and `./install.sh`.

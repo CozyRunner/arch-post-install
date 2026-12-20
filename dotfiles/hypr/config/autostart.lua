@@ -10,7 +10,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/hypr/scripts/xdg-portal-hyprland.sh")
 
     -- Initialize theme cache BEFORE launching waybar/swaync to eliminate cold-start CSS races
-    hl.exec_cmd("~/.config/hypr/scripts/sync_theme.sh --init && (waybar -s ~/.cache/arch-theme/waybar-style.css || waybar)")
+    hl.exec_cmd("~/.config/hypr/scripts/sync_theme.sh --init && (~/.config/waybar/scripts/waybar_mode.sh launch || waybar -s ~/.cache/arch-theme/waybar-style.css || waybar)")
     hl.exec_cmd("~/.config/hypr/scripts/sync_theme.sh --init && (command -v swaync >/dev/null 2>&1 && (swaync -s ~/.cache/arch-theme/swaync-style.css || swaync) || dunst)")
     hl.exec_cmd("~/.config/hypr/scripts/wonderwall.sh ensure-conf && hyprpaper")
     hl.exec_cmd("hypridle")

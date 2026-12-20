@@ -1,0 +1,45 @@
+/* ============================================================
+   Waybar Minimal Mode Overrides
+   Loaded after style.css when ~/.cache/waybar_mode is "minimal"
+   ============================================================ */
+
+* {
+    font-size: 13px;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+    border-radius: 12px;
+    padding: 1px 8px;
+    margin: 4px 3px;
+}
+
+#custom-arch {
+    padding: 0 10px;
+    margin: 1px 2px;
+    font-size: 16px;
+    border-radius: 9px;
+}
+
+#workspaces,
+#clock,
+#battery,
+#network,
+#pulseaudio,
+#custom-notification,
+#custom-power {
+    padding: 0 7px;
+    margin: 1px 0;
+    border-radius: 8px;
+}
+
+#workspaces button {
+    padding: 0 7px;
+    border-radius: 7px;
+}
+
+#custom-notification,
+#custom-power {
+    font-size: 14px;
+}

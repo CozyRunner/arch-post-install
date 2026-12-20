@@ -5,27 +5,62 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    name: Test Suite
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
       - name: Install dependencies
-        # yq is a hard runtime dependency: every configuration read goes through
-        # it, and the tool now aborts rather than parsing YAML incorrectly.
-        # jq is required for the validator's JSON output.
-        run: sudo apt-get update && sudo apt-get install -y jq yq
+        # kislyuk/yq (jq-based YAML wrapper) is a hard runtime dependency:
+        # every config read goes through lib/yaml.sh. jq powers yq,
+        # tests/test_json.sh, and Waybar helper scripts.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq yq
+
+      - name: Verify YAML parser compatibility
+        run: |
+          yq --version
+          yq -r '.packages.pacman[]? // empty' config/base.yaml | grep -q '.'
+
       - name: Run Test Suite
         run: make test
 
-  shellcheck:
+  lint:
+    name: Static Analysis & Config Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run shellcheck
-        uses: ludeeus/action-shellcheck@master
-        with:
-          severity: warning
-          scandir: ./
-          additional_files: install.sh bin/arch-postinstall
+
+      - name: Install lint dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq yq lua5.4 fish shellcheck
+
+      - name: Run ShellCheck, syntax, linters & config validators
+        run: |
+          shellcheck --version
+          make lint
+
+  docs:
+    name: Documentation Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Markdown links, fences & manual widths
+        run: bash tests/lint_docs.sh

@@ -1,140 +1,118 @@
-# 🟢 Waybar Configuration
+# Waybar Configuration
 
-Welcome to your modern Waybar configuration directory. This setup is designed for **Hyprland** with a focus on aesthetics, glassmorphism, and performance.
+Modular Waybar configuration for **Hyprland** with dynamic Light/Dark theming (8 schemes / 16 presets) and instant switching between **Pro Mode** (full info bar, 52px) and **Minimal Mode** (slim essential bar, 40px).
 
-## 📂 File Structure
+## File Structure
 
-- `config.jsonc`: The main layout and logic configuration.
-- `style.css`: The visual appearance and animations.
-- `scripts/`: Custom scripts for bar functionality (e.g., updates, power menu).
-- `backup/`: Copies of previous stable configurations.
-- `backups/`: Historical configuration snapshots.
+- `config.jsonc`: **Pro Mode** layout and module configuration (52px height).
+- `config-minimal.jsonc`: **Minimal Mode** strict-JSON layout (40px height, validated by `jq empty` in `make lint`).
+- `style.css`: Main stylesheet importing color tokens.
+- `style-minimal.css`: Slim overrides appended automatically when Minimal Mode is active.
+- `colors-*.css`: 16 palette files (8 schemes × light/dark) plus fallback `colors-dark.css`/`colors-light.css` and `colors.css`.
+- `scripts/`: Bar helper scripts (`updates.sh`, `waybar_mode.sh`, `kb_layout.sh`, `clipboard.sh`, `cliphist.sh`, `power_menu.sh`, and optional `media.sh`).
 
 ---
 
-## 📦 Dependencies
-
-To ensure all modules and scripts function correctly, please install the following:
+## Dependencies
 
 ### Core & System
-- `waybar`: The status bar itself.
-- `hyprland`: Required for workspace and window modules.
-- `hyprlock` or `swaylock`: For the lock screen functionality in the power menu.
-- `systemd` / `loginctl`: For power and session management commands (reboot, shutdown, suspend, and user logout via `session.sh`).
+- `waybar`: Status bar binary.
+- `hyprland`: Compositor providing workspace and window modules.
+- `hyprlock`: Lock screen invoked from the power menu.
+- `systemd` / `loginctl`: Session and power actions via `session.sh`.
 
 ### Utilities & Scripts
-- `swaync`: SwayNotificationCenter for notification tray integration and control panel.
-- `playerctl`: MPRIS media player controller.
-- `jq`: Required for processing keyboard layout data.
-- `pacman-contrib`: Provides `checkupdates` for the update indicator.
-- `yay`: Required for AUR update checking.
-- `rofi`: Used for the application launcher and power menu.
+- `swaync`: Notification Center & DND indicator (`custom/notification`).
+- `jq`: Used by `kb_layout.sh`, `updates.sh`, and strict JSON validation of `config-minimal.jsonc`.
+- `pacman-contrib`: Provides `checkupdates` for Arch update counts.
+- `yay`: Optional AUR update count polling in `updates.sh`.
+- `rofi`: Application launcher, power menu, and `waybar_mode.sh menu`.
 
-### Terminal & Tools (GUI)
-- `kitty`: The default terminal used for floating tool windows.
-- `wiremix`: Terminal-based audio mixer (PipeWire/PulseAudio).
-- `impala`: Terminal-based network manager.
-- `bluetui`: Terminal-based Bluetooth manager.
-- `btop`: Modern resource monitor.
-- `wireplumber`: Provides `wpctl` for microphone and audio control.
+### Terminal Tools (Click Handlers)
+- `kitty`: Terminal hosting floating tool windows (`medium-floating-term`).
+- `calcure`: Calendar and tasks (clock click).
+- `wiremix`: PipeWire audio mixer (`pulseaudio` click).
+- `impala`: Wi-Fi manager (`network` click).
+- `bluetui`: Bluetooth manager (`bluetooth` click).
+- `btop`: Resource monitor (`cpu` click).
+- `wireplumber`: Provides `wpctl` for volume/mute controls.
 
-### 🔡 Fonts
-- **Inter**: Main Sans-serif font.
-- **Font Awesome 6 Free**: For generic system icons.
-- **Symbols Nerd Font**: Required for all special icons (e.g., Arch logo, media buttons, battery, etc.).
-
----
-
-## 🚀 Getting Started
-
-### 1. Structure of `config.jsonc`
-The bar is divided into three sections:
-- **Modules Left**: 
-    - `custom/arch`: Arch Logo + **Update Checker** (Arch\|AUR counts).
-    - `hyprland/workspaces`: Interactive desktop switcher.
-    - `hyprland/window`: Currently active window title.
-- **Modules Center**: `clock` (Date & Time).
-- **Modules Right**: `group/audio`, `pulseaudio#microphone`, `bluetooth`, `network`, `cpu`, `temperature`, `memory`, `custom/clipboard`, `custom/language`, `battery`, `custom/notification` (Notification Center & DND toggle), `custom/power`, and `group/tray`.
+### Fonts
+- **JetBrainsMono Nerd Font**: Primary monospace bar font (`style.css`).
+- **Symbols Nerd Font**: Fallback glyph font for icons and indicators.
 
 ---
 
-## 🎵 Hover Media Controller
+## Module Layout
 
-The bar features a compact, hover-expanding media player widget with full MPRIS support:
+### Pro Mode (`config.jsonc`)
+- **Left**: `custom/arch`, `hyprland/workspaces`, `hyprland/window`
+- **Center**: `clock`
+- **Right**: `group/audio`, `pulseaudio#microphone`, `bluetooth`, `network`, `cpu`, `temperature`, `memory`, `custom/clipboard`, `custom/language`, `custom/keep_awake`, `battery`, `custom/notification`, `custom/power`, `group/tray`
 
-- **Normal State**: Displays a compact status icon (`󰐊` playing, `󰏤` paused, `` stopped/no player).
-- **Hover State**: Automatically slides open a smooth media controller drawer revealing:
-  - `󰒮` **Previous track**
-  - `󰐊` / `󰏤` **Play/Pause button**
-  - `󰒭` **Next track**
-  - **Song Title — Artist** (with rich tooltip containing Album, Player info, and controls).
-- **Mouse Controls on Indicator**:
-  - `Left Click`: Play / Pause (`playerctl play-pause`)
-  - `Middle Click`: Previous track (`playerctl previous`)
-  - `Right Click`: Next track (`playerctl next`)
-  - `Scroll Up / Down`: Volume adjust (`playerctl volume 5%+/-`)
-- **Hyprland Media Keys**:
-  - `XF86AudioPlay` / `XF86AudioPause`: Play / Pause
-  - `XF86AudioNext`: Next track
-  - `XF86AudioPrev`: Previous track
+### Minimal Mode (`config-minimal.jsonc`)
+- **Left**: `custom/arch` (lightweight icon, no update-polling `exec`), `hyprland/workspaces`
+- **Center**: `clock` (`{:%H:%M}`)
+- **Right**: `pulseaudio`, `network`, `battery`, `custom/notification`, `custom/power`
+
+> Note: `scripts/media.sh` is included as a standalone helper script, but no media module is enabled in `config.jsonc` or `config-minimal.jsonc` by default.
 
 ---
 
-## 🔄 Update Checking
+## Update Indicator (`custom/arch`)
 
-The Arch Logo module now integrates a real-time update checker.
-
-- **How it works**: Uses `~/.config/waybar/scripts/updates.sh` to poll for updates every 10 minutes.
-- **Display**: Shows `Arch_Count | AUR_Count` (e.g., `5 | 12`).
-- **Visual Cues**: 
-    - **Orange**: Updates are available.
-    - **Green**: System is up to date.
-- **Requirements**:
-    - `pacman-contrib` (for the `checkupdates` command).
-    - `yay` (for AUR update checking).
+In **Pro Mode**, `custom/arch` runs `~/.config/waybar/scripts/updates.sh` every 10 minutes:
+- **Display**: Arch icon only on the bar; exact Arch and AUR counts appear in the tooltip.
+- **Colors**: `@accent-blue` when up to date (`.updated`), orange/warning color when updates are pending.
+- **Click actions**:
+  - **Left-click**: Open Rofi application launcher (`app_launcher.sh`).
+  - **Right-click**: Toggle **Pro ↔ Minimal** Waybar mode (`waybar_mode.sh toggle`).
 
 ---
 
-### 2. Styling & Dynamic Theming
-The style uses CSS variables imported from `colors.css`, which is dynamically updated by the global theme switcher (`~/.config/hypr/scripts/toggle_theme.sh`):
-- **Colors File**: `~/.config/waybar/colors.css` (symlinked/copied from `colors-<scheme>-<mode>.css`)
-- **Supported Palettes**: Catppuccin, Tokyo Night, Gruvbox, Everforest, Nord, Rosé Pine.
-- **Glassmorphic Effect**: High-contrast blur and semi-transparent background.
+## Dynamic Theming
+
+`~/.config/hypr/scripts/sync_theme.sh` generates a standalone runtime stylesheet at **`~/.cache/arch-theme/waybar-style.css`** (combining the active palette colors, `style.css`, and — when in Minimal Mode — `style-minimal.css`) so toggling themes never modifies tracked Git files.
+
+Waybar is launched with `-c <active-config> -s ~/.cache/arch-theme/waybar-style.css` via `waybar_mode.sh launch` (invoked from `dotfiles/hypr/config/autostart.lua`).
+
+Supported palettes: `glassmorphism` (Lumina), `catppuccin`, `tokyonight`, `gruvbox`, `everforest`, `nord`, `rose-pine`, and `default`.
 
 ---
 
-## 🛠️ Common Tasks
+## Waybar Modes (Pro & Minimal)
+
+Switch anytime between the full **Pro Mode** (`config.jsonc`, 52px height) and the slim **Minimal Mode** (`config-minimal.jsonc` + `style-minimal.css`, 40px height):
+
+- **Right-click the Arch Linux icon** (`custom/arch`) in either mode to toggle instantly.
+- **Control Center (`SUPER + D` / `SUPER + I`)**: *Appearance & Theming* → **Waybar Mode**.
+- **CLI / Rofi menu**:
+  ```bash
+  ~/.config/waybar/scripts/waybar_mode.sh toggle   # flip pro <-> minimal
+  ~/.config/waybar/scripts/waybar_mode.sh minimal  # essential modules only
+  ~/.config/waybar/scripts/waybar_mode.sh pro      # full info bar (default)
+  ~/.config/waybar/scripts/waybar_mode.sh menu     # Rofi mode picker
+  ~/.config/waybar/scripts/waybar_mode.sh status   # print current mode
+  ```
+
+The selected mode persists in `~/.cache/waybar_mode` across logins and theme switches.
+
+---
+
+## Common Tasks
 
 ### Reload Waybar
-Waybar listens for `SIGUSR2` for seamless live style reloading:
+Live-reload styles:
 ```bash
 pkill -SIGUSR2 waybar
 ```
-To restart the process completely:
+Restart cleanly with the active mode and cached theme stylesheet:
 ```bash
-killall waybar && waybar &
-```
-*Note: If you have a Hyprland bind, usually `MOD + B` or similar is configured to toggle/reload the bar.*
-
-### Check for Errors
-If the bar doesn't appear after an edit, check the configuration for syntax errors:
-```bash
-waybar -c ~/.config/waybar/config.jsonc -s ~/.config/waybar/style.css
+~/.config/waybar/scripts/waybar_mode.sh launch
 ```
 
-### Adding new Modules
-1. Find the module documentation at [Waybar Wiki](https://github.com/Alexays/Waybar/wiki).
-2. Add the module name to one of the sections (`modules-left`, `modules-center`, or `modules-right`).
-3. Define the module's logic at the bottom of `config.jsonc`.
-4. Style the module using its ID in `style.css` (e.g., `#custom-my-module { ... }`).
-
----
-
-## ✨ Design Principles
-- **Glassmorphism**: High transparency (0.85) with a subtle blur effect.
-- **Micro-interactions**: Subtle transitions on workspace switching and hovers.
-- **Roundness**: Soft corners (12px - 14px) for a premium feel.
-
----
-## 👤 Author
-**Sachin K Samad**
+### Validate Configs
+```bash
+jq empty dotfiles/waybar/config-minimal.jsonc
+waybar -c "$(~/.config/waybar/scripts/waybar_mode.sh config-path)" -s ~/.cache/arch-theme/waybar-style.css
+```

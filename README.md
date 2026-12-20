@@ -13,7 +13,7 @@ A highly modular, automated, and visually polished Arch Linux post-installation 
 [![Arch Linux](https://img.shields.io/badge/OS-Arch%20Linux-blue?style=for-the-badge&logo=arch-linux)](https://archlinux.org)
 [![Shell](https://img.shields.io/badge/Shell-Bash%20%26%20Fish-orange?style=for-the-badge&logo=gnu-bash)](https://www.gnu.org/software/bash/)
 [![Editor](https://img.shields.io/badge/Editor-Neovim-green?style=for-the-badge&logo=neovim)](https://neovim.io)
-[![Theme](https://img.shields.io/badge/Theme-Catppuccin-pink?style=for-the-badge&logo=catppuccin)](https://github.com/catppuccin/catppuccin)
+[![Theme](https://img.shields.io/badge/Theme-Glassmorphism%20%2F%208%20Schemes-indigo?style=for-the-badge)](dotfiles/hypr/manuals/theming-wallpapers.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 </div>
@@ -63,7 +63,7 @@ A highly modular, automated, and visually polished Arch Linux post-installation 
 
 The workbench implements a complete lifecycle from initial setup to verified production readiness:
 
-```
+```text
 install ──> configure ──> validate (check) ──> health ──> diagnose (doctor) ──> optional fix
 ```
 
@@ -109,12 +109,25 @@ The repository includes a post-installation validation, health, and diagnostics 
 # 3. Diagnostic Doctor: Root-cause diagnosis with copy-paste fix commands
 ./bin/arch-postinstall doctor
 
-# 4. Status Dashboard: Complete configuration + runtime health scorecard
+# 4. Apply suggested remediations interactively (or pass -y to auto-confirm)
+./bin/arch-postinstall fix
+./bin/arch-postinstall doctor --fix -y
+
+# 5. Status Dashboard: Complete configuration + runtime health scorecard
 ./bin/arch-postinstall status
 
-# 5. Output pure valid JSON for automation
+# 6. Dry-run Execution Plan: Preview desired vs current state without modifying the system
+./bin/arch-postinstall plan --profile hyprland
+
+# 7. Package Drift: Detect explicitly installed packages missing from YAML configs
+./bin/arch-postinstall drift --export
+
+# 8. List check categories or output pure JSON for automation
+./bin/arch-postinstall list categories
 ./bin/arch-postinstall status --json
 ```
+
+Common flags: `--fix`, `-y/--yes`, `-j/--json`, `--export`, `-d/--dry-run`, `--skip-update`, `--skip-checklist`, `-v/--verbose`, `-q/--quiet`, `-n/--no-color`, `-p/--profile NAME`, `-c/--config PATH`, `-V/--version`, `-h/--help`.
 
 ### Validation Categories
 
@@ -154,17 +167,19 @@ The repository includes a post-installation validation, health, and diagnostics 
 - Arch Linux (fresh installation)
 - Non-root user with `sudo` privileges
 - Active internet connection
+- GNU `bash` 5.0+
 
 Required packages:
 
 | Package | Why |
 |---|---|
 | `git` | Cloning the repository |
-| `yq` | **Hard dependency** — all configuration is read through it |
-| `jq` | JSON rendering in the validator output |
+| `curl` | Downloading installer/bootstrap scripts |
+| `yq` | **Hard dependency** — all configuration is read through it (`kislyuk/yq`, Arch `extra/yq`) |
+| `jq` | Powers `kislyuk/yq`, `tests/test_json.sh`, and Waybar scripts (`--json` itself is pure bash) |
 
 ```bash
-sudo pacman -S --needed git yq jq
+sudo pacman -S --needed git curl yq jq
 ```
 
 > **Note:** `yq` is not optional. The `full` and `base` flows install it automatically during
@@ -192,10 +207,16 @@ chmod +x install.sh bin/arch-postinstall
 
 ## Usage
 
-### Interactive Mode
+### Interactive & CLI Mode
 
 ```bash
-./install.sh
+./install.sh                    # Interactive setup with pre-flight checklist
+./install.sh full -d            # Safe rootless dry-run preview (delegates to plan)
+./install.sh full -y            # Non-interactive full install
+./install.sh --skip-update      # Skip pacman -Syu during install
+./install.sh --skip-checklist   # Skip interactive pre-flight checklist
+./install.sh -p hyprland -v     # Target profile with verbose logging
+./install.sh -h                 # Show all installer flags
 ```
 
 ### Modes
@@ -209,10 +230,15 @@ chmod +x install.sh bin/arch-postinstall
 ### Makefile Shortcuts
 
 ```bash
-make checklist              # Run pre-flight checklist before install
+make install                # Interactive installer
+make checklist              # Run pre-flight checklist before install (MODE=, PROFILE=)
 make full                   # Full install (base + Hyprland + dotfiles)
 make base                   # Base packages only
 make dotfiles               # Deploy dotfiles
+make packages               # Install Hyprland packages only
+make fonts                  # Install fonts
+make fish                   # Setup Fish + Fisher
+make flatpak                # Install Flatpak and Flathub apps
 make check                  # Run post-installation configuration validation
 make health                 # Run runtime system-health checks
 make doctor                 # Run automated diagnostics & remediation suggestions
@@ -221,14 +247,19 @@ make status                 # Run full system status scorecard
 make plan                   # Preview dry-run execution plan
 make drift                  # Detect packages missing from YAML configs
 make clean-backups          # Prune old ~/.config-backup-* directories (keep newest 3)
+make restore                # Restore ~/.config from newest ~/.config-backup-*
+make prereq                 # Check required and optional dependencies
 make zram                   # Configure ZRAM compressed swap
 make btrfs                  # Configure Btrfs Snapper snapshots & snap-pac
 make firewall               # Configure UFW firewall
 make test                   # Execute full automated test suite
 make test-fast              # Run fast unit/CLI test suites
-make lint                   # Run shellcheck, slot linter, and config validators
-make help                   # Show all targets
+make lint                   # Run slot linter, syntax, YAML, JSON, Lua, Fish, Rofi & Kitty checks
+make clean                  # Clear logs/
+make help                   # Show all targets and flags
 ```
+
+Makefile flags: `V=1` (verbose), `JSON=1` (JSON output), `DRY=1` (dry-run), `PROFILE=`, `CONFIG=`, `MODE=`.
 
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
 
@@ -236,16 +267,18 @@ make help                   # Show all targets
 
 ## File Structure
 
-```
+```text
 arch-post-install/
+├── .github/workflows/lint.yml # CI test + shellcheck gate
+├── assets/                    # Repository light/dark banner images
 ├── bin/
-│   └── arch-postinstall       # Unified CLI entry point (check, health, doctor, status, plan, drift)
+│   └── arch-postinstall       # Unified CLI entry point (check, health, doctor, fix, status, plan, drift, install, list)
 ├── lib/
-│   ├── common.sh              # Shared utilities, privilege checks, systemd unit helpers
+│   ├── common.sh              # Shared utilities, privilege checks, JSON escaping
 │   ├── yaml.sh                # Shared yq YAML parser sourced by both engines
 │   ├── drift.sh               # Explicit native/AUR package drift detector
 │   ├── output.sh              # Formatting, ANSI detection, category headers, scorecards
-│   ├── checks.sh              # Assertions API, check registry, JSON serializer
+│   ├── checks.sh              # Assertions API, check registry, pure-bash JSON serializer
 │   ├── doctor.sh              # Automated diagnosis & fix generator
 │   └── planner.sh             # Dry-run execution planner (desired vs current state)
 ├── scripts/
@@ -273,20 +306,24 @@ arch-post-install/
 ├── config/
 │   ├── base.yaml              # Core packages & system settings
 │   ├── hyprland.yaml          # Hyprland packages, services & dotfiles
+│   ├── user.yaml              # User keybinding overrides & theme preferences
 │   └── checks.conf            # Check thresholds, timeouts, and override rules
 ├── docs/
-│   └── check-framework.md     # Developer guide for writing check modules
+│   ├── archive/               # Legacy pre-Lua Hyprland .conf snapshots (read-only)
+│   ├── check-framework.md     # Developer guide for writing check modules
+│   ├── KNOWLEDGE_BASE.md      # Technical architecture & protocol reference
+│   └── roadmap.md             # Development phases and roadmap
 ├── tests/
-│   ├── test_runner.sh         # Master automated test harness
+│   ├── test_runner.sh         # Master automated test harness (6 suites)
 │   ├── test_framework.sh      # Framework and assertion unit tests
 │   ├── test_cli.sh            # CLI interface and exit code tests
 │   ├── test_json.sh           # JSON schema and ANSI compliance tests
 │   ├── test_categories.sh     # Mocked assertion category tests
 │   ├── test_plan.sh           # Planner state & dry-run tests
-│   ├── test_regressions.sh    # Fast regression safety test suite (133 assertions)
+│   ├── test_regressions.sh    # Fast regression safety test suite
 │   └── lint_check_slots.sh    # Static linter for warn/fail remediation slots
 ├── modules/
-│   ├── core.sh                # Engine: YAML parsing, logging, checks
+│   ├── core.sh                # Engine: logging, run_logged, sudo keepalive, yq wrapper
 │   ├── system.sh              # System-wide setup (pacman tuning, ZRAM, firewall, shell)
 │   ├── btrfs.sh               # Automated Btrfs snapshot management with Snapper & snap-pac
 │   ├── packages.sh            # Pacman & AUR package installation
@@ -296,9 +333,16 @@ arch-post-install/
 │   └── dotfiles.sh            # Symlink deployment with backup
 ├── profiles/
 │   └── hyprland.sh            # Hyprland environment orchestrator (plugin)
-├── dotfiles/                  # Wayland & desktop configs (incl. hypr/manuals/ & scripts/lib_ui.sh)
-├── install.sh                 # Installation entry point
+├── dotfiles/                  # 19 config dirs (16 symlinked by config/hyprland.yaml)
+├── AGENTS.md                  # Guidelines for AI coding agents
 ├── ARCHITECTURE.md            # Technical architecture documentation
+├── CHANGELOG.md               # Release and change history
+├── CODE_OF_CONDUCT.md         # Contributor Covenant v2.1
+├── CONTRIBUTING.md            # Contribution workflow & standards
+├── IMPROVEMENTS.md            # Defect backlog and verification log
+├── LICENSE                    # MIT License (dotfiles/nvim/ is Apache-2.0)
+├── SECURITY.md                # Security policy and reporting
+├── install.sh                 # Installation entry point
 ├── Makefile                   # Development shortcuts & automation
 └── logs/                      # Timestamped installation logs
 ```
@@ -329,14 +373,17 @@ The unified theme engine provides a cohesive, eye-pleasing aesthetic across 8 cu
 
 Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interactive Theme Scheme Picker with **`SUPER + Shift + T`**. The system synchronizes the following components in real time:
 
-1. **Hyprland** - Border gradients, active opacity, shadow colors, and layer blurs via `theme.lua`.
-2. **Waybar** - CSS variables for background, text, borders, and accent colors.
-3. **SwayNC** - Notification Center, quick-action grid, tools menubar, and notification popups.
-4. **Kitty / Alacritty** - Terminal color schemes.
-5. **Rofi** - Dynamic RASI variables for launchers and quick settings.
-6. **GTK/Qt** - System-wide interface preferences (Dark/Light preference & Adwaita themes).
-7. **Superfile / Zellij** - Terminal file manager and multiplexer palette synchronization.
-8. **Wallpapers** - Coordinated dark and light desktop wallpapers via `hyprpaper`.
+1. **Hyprland** — Border gradients, opacity, shadow colors, and layer rules via `~/.cache/arch-theme/theme.lua`.
+2. **Waybar** — Standalone `~/.cache/arch-theme/waybar-style.css` (plus `style-minimal.css` when in Minimal Mode).
+3. **SwayNC** — Standalone `~/.cache/arch-theme/swaync-style.css` for notifications and quick-action panel.
+4. **Kitty / Alacritty** — Terminal color schemes (`kitty-theme.conf` / `alacritty-theme.toml`).
+5. **Rofi** — Dynamic RASI palette (`rofi-colors.rasi`) for launchers and menus.
+6. **Hyprlock** — Lock screen color palette (`hyprlock-colors.conf`).
+7. **Oh My Posh & Fish** — Prompt theme (`ohmyposh.omp.json`) and Fish syntax palette (`fish-theme.fish`).
+8. **GTK3 & Icons** — `adw-gtk3` / `adw-gtk3-dark` preference and scheme-matched icon theme via `gsettings`.
+9. **Wallpapers** — Coordinated dark/light wallpapers via `wonderwall.sh` and `hyprpaper` v0.8+.
+
+See [Theming & Wallpapers](dotfiles/hypr/manuals/theming-wallpapers.md) for full details.
 
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
 
@@ -360,7 +407,9 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 ### Window Management & Layout
 | Keybinding | Action |
 |------------|--------|
-| `SUPER + C` / `ALT + F4` | Close / Kill Active Window |
+| `SUPER + C` / `ALT + F4` / `CTRL + SUPER + F4` | Close Active Window |
+| `SUPER + Shift + C` | Force-Kill Active Window |
+| `CTRL + ALT + Delete` | Close All Open Windows |
 | `SUPER + Shift + V` | Toggle Window Floating |
 | `SUPER + F` | Toggle True Fullscreen |
 | `SUPER + ALT + F` | Toggle Maximized Window |
@@ -371,7 +420,8 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `SUPER + J` | Toggle Dwindle Split |
 | `SUPER + Arrow Keys` | Move Focus (Left / Right / Up / Down) |
 | `SUPER + Shift + Arrow Keys` | Move Active Window (Left / Right / Up / Down) |
-| `ALT + Tab` / `SUPER + Tab` | Cycle Windows / Bring to Top |
+| `ALT + Tab` / `ALT + Shift + Tab` | Cycle Windows Forward / Backward |
+| `SUPER + Tab` | Cycle Windows & Bring to Top |
 | `SUPER + LMB (Drag)` | Drag & Move Window |
 | `SUPER + RMB (Drag)` | Resize Window |
 
@@ -386,12 +436,13 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `SUPER + SHIFT + X` | Move Window to Special Workspace |
 | `SUPER + Scroll Up / Down` | Switch Workspace via Mouse Wheel |
 
-### System, Utilities & Screenshots
+### System, Utilities, Capture & Media
 | Keybinding | Action |
 |------------|--------|
-| `SUPER + N` / `SUPER + Shift + N` | Toggle Notification Center (SwayNC) |
 | `SUPER + Alt + T` | Toggle Dark / Light Mode |
 | `SUPER + Shift + T` | Open Theme Scheme Picker |
+| `SUPER + Shift + W` | Local Wallpaper Picker |
+| `SUPER + Alt + W` | WonderWall 4K Wallpaper Browser |
 | `SUPER + L` | Lock Screen (hyprlock) |
 | `SUPER + Escape` | Power Management Menu |
 | `SUPER + Shift + Q` | Logout Session (`session.sh logout`) |
@@ -403,16 +454,25 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | `SUPER + Alt + C` | Calendar & Tasks (Calcure TUI) |
 | `SUPER + Shift + J` | Daily Journal & Notes (tui-journal) |
 | `SUPER + Shift + G` | GTK Configuration Tool (nwg-look) |
+| `SUPER + F1` / `SUPER + F2` | Display Brightness `-5%` / `+5%` |
 | `SUPER + F5` | Firmware Update Check |
 | `Print` / `SUPER + Shift + S` | Snipping Tool Screenshot (Area & Clipboard) |
 | `ALT + Print` | Screenshot Active Window |
 | `SHIFT + Print` | Screenshot Current Monitor |
+| `CTRL + Print` | Screenshot All Monitors |
+| `SUPER + Print` | Interactive Screenshot Menu |
 | `SUPER + Shift + O` | Extract Text from Selected Region (OCR Area → Clipboard) |
 | `SUPER + Ctrl + O` | Extract Text from Full Screen (OCR Screen → Clipboard) |
 | `SUPER + Alt + O` | Extract Text from Active Window (OCR Window → Clipboard) |
 | `SUPER + Alt + Print` | Interactive Text Extraction (OCR) Menu |
+| `SUPER + Shift + R` | Record Selected Region (`gpu-screen-recorder`) |
+| `SUPER + Ctrl + R` | Record Entire Screen |
+| `SUPER + Alt + Shift + R` | Record Active Display |
+| `SUPER + Alt + S` | Stop Active Screen Recording |
+| `SUPER + Alt + R` | Interactive Screen Recording Menu |
 | `XF86AudioRaise / Lower` | Volume Control (wpctl) |
 | `XF86AudioMute / MicMute` | Mute Output / Microphone |
+| `XF86AudioPlay / Pause / Next / Prev` | Media Playback Control (`playerctl`) |
 | `XF86MonBrightnessUp / Down` | Display Brightness (brightnessctl) |
 
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
@@ -436,11 +496,10 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 | **Media** | [MPV](https://mpv.io/), [imv](https://github.com/epezent/imv), [feh](https://feh.finalrewind.org/), [Evince](https://wiki.gnome.org/Apps/Evince) |
 | **Screenshot & OCR** | [grim](https://gitlab.freedesktop.org/emersion/grim), [slurp](https://github.com/emersion/slurp), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract), [wl-clipboard](https://github.com/bugaevc/wl-clipboard), [GPU Screen Recorder](https://git.dec05eba.com/gpu-screen-recorder/about/) |
 | **Audio** | [PipeWire](https://pipewire.org/), [WirePlumber](https://pipewire.pages.freedesktop.org/wireplumber/) |
-| **Network** | [NetworkManager](https://wiki.archlinux.org/title/NetworkManager), [iWD](https://iwd.wiki.kernel.org/) |
+| **Network** | [NetworkManager](https://wiki.archlinux.org/title/NetworkManager) |
 | **Security** | [KWallet](https://utils.kde.org/projects/kwalletmanager/), `pam_kwallet5` |
 | **Power & Session** | [systemd-inhibit](https://www.freedesktop.org/software/systemd/man/systemd-inhibit.html) (Keep Awake temporary sleep inhibitor), [hyprlock](https://github.com/hyprwm/hyprlock) |
 | **Theming** | [nwg-look](https://github.com/nwg-piotr/nwg-look) (GTK Configuration Tool), [Papirus Icons](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme), [Adwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/), [Kvantum](https://github.com/tsujan/Kvantum) |
-
 
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
 
@@ -448,11 +507,36 @@ Toggle dark/light mode instantly with **`SUPER + Alt + T`**, or open the interac
 
 ## Troubleshooting
 
-### Sudo requires password every time
+### Sudo prompts during long installs
 
-Add to `/etc/sudoers` (use `visudo`):
+The installer automatically runs a background `sudo` keepalive loop (`start_sudo_keepalive` in `modules/core.sh`). Avoid granting unrestricted `NOPASSWD: ALL` in `/etc/sudoers`; if needed, prefer extending `timestamp_timeout` via `visudo`:
+```text
+Defaults timestamp_timeout=30
 ```
-username ALL=(ALL) NOPASSWD: ALL
+
+### `Required dependency 'yq' not found` (exit code 4)
+
+Install Arch's `yq` package (`kislyuk/yq`, the `jq`-based YAML wrapper):
+```bash
+sudo pacman -S --needed yq
+```
+
+### Stale pacman lock (`/var/lib/pacman/db.lck`)
+
+Verify no `pacman`/`yay` process is running before removing the stale lock:
+```bash
+pgrep -a 'pacman|yay' || sudo rm /var/lib/pacman/db.lck
+```
+
+### `doctor --fix` refuses a remediation
+
+`fix_cmd_is_safe` (`lib/checks.sh`) blocks shell metacharacters, `$` substitutions, and binaries outside `FIX_CMD_ALLOWED_CMDS`. Run the command manually after inspecting it, or update the allowlist in `lib/checks.sh` if it should be permitted.
+
+### Theme colors missing on cold cache
+
+Regenerate out-of-tree theme artifacts under `~/.cache/arch-theme/`:
+```bash
+~/.config/hypr/scripts/sync_theme.sh --all
 ```
 
 ### Fonts look broken
@@ -522,11 +606,11 @@ dotfiles:
 
 ### Change default theme
 
-The theme system tracks state in `~/.cache/theme_scheme` (e.g. `nord`, `catppuccin`, `tokyo-night`, `gruvbox`, `dracula`, `rose-pine`, `everforest`, `glassmorphism`) and `~/.cache/theme_mode` (`dark` or `light`).
+The theme system tracks state in `~/.cache/theme_scheme` (`glassmorphism`, `catppuccin`, `tokyonight`, `gruvbox`, `everforest`, `nord`, `rose-pine`, `default`) and `~/.cache/theme_mode` (`dark` or `light`).
 
-Switch schemes interactively using the Theme Picker (`SUPER + Shift + T` or `~/.config/hypr/scripts/theme_picker.sh`), toggle light/dark (`SUPER + Alt + T` or `~/.config/hypr/scripts/toggle_theme.sh`), or set an explicit scheme and mode via:
+Switch schemes interactively using the Theme Picker (`SUPER + Shift + T` or `~/.config/hypr/scripts/theme_picker.sh`), toggle light/dark (`SUPER + Alt + T` or `~/.config/hypr/scripts/toggle_theme.sh`), or set an explicit mode and scheme via:
 ```bash
-~/.config/hypr/scripts/toggle_theme.sh set catppuccin dark
+~/.config/hypr/scripts/toggle_theme.sh dark catppuccin
 ```
 
 ### Advanced: Custom Profiles
@@ -551,7 +635,9 @@ Contributions are welcome! Please read our [CONTRIBUTING.md](CONTRIBUTING.md) an
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License — see [LICENSE](LICENSE) for details.
+
+> **Third-party notice:** [dotfiles/nvim/](dotfiles/nvim/) originates from the LazyVim starter template and carries its own Apache License 2.0 ([dotfiles/nvim/LICENSE](dotfiles/nvim/LICENSE)). Bundled wallpapers and icon themes remain subject to their respective upstream licenses.
 
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
 

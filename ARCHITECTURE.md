@@ -28,8 +28,10 @@ graph TD
 
     subgraph Validation ["2. Validation & Health Engine"]
         V[bin/arch-postinstall] --> LC(lib/common.sh)
+        V --> LY(lib/yaml.sh)
         V --> LK(lib/checks.sh)
         V --> LD(lib/doctor.sh)
+        V --> LR(lib/drift.sh)
         V --> LO(lib/output.sh)
         V --> LP(lib/planner.sh)
         
@@ -39,8 +41,9 @@ graph TD
         
         V -->|check| V1[Declarative Conformance]
         V -->|health| V2[Runtime System Health]
-        V -->|doctor| V3[Diagnostics & Fix Commands]
+        V -->|doctor / fix| V3[Diagnostics & Safe Fixes]
         V -->|plan| V4[Execution Plan Preview]
+        V -->|drift| V5[Package Drift Detection]
     end
 
     subgraph Runtime ["3. Desktop Runtime Subsystem"]
@@ -49,10 +52,11 @@ graph TD
         J --> M[config/input.lua]
         J --> N[config/rules.lua]
         J --> O[config/keybinds/init.lua]
-        J --> P[theme.lua]
+        J --> P["~/.cache/arch-theme/theme.lua"]
         
-        Q[scripts/toggle_theme.sh] -->|Syncs| P
-        Q -->|Syncs| R[Waybar / SwayNC / Kitty / Rofi]
+        Q[scripts/toggle_theme.sh] -->|invokes| ST[scripts/sync_theme.sh --all]
+        ST -->|writes out-of-tree| P
+        ST -->|writes out-of-tree| R[Waybar / SwayNC / Rofi / Kitty / Alacritty / Hyprlock / OMP / Fish]
     end
 
     G -.->|Symlinks to ~/.config| Runtime
@@ -66,7 +70,7 @@ graph TD
 - **Declarative System State**: Configuration is declared in structured YAML files (`config/base.yaml`, `config/hyprland.yaml`), decoupling package lists and service definitions from shell logic.
 - **Idempotency**: All module operations check current state (`pacman -Qi`, `systemctl is-enabled`, symlink validation) before executing changes, ensuring re-runs are safe and fast.
 - **Fail-Safe Symlinking**: The dotfile deployment module automatically preserves timestamped backups of pre-existing user configurations before creating symlinks.
-- **Structured Logging**: All operations output colorized console feedback while simultaneously logging detailed execution traces to `logs/install_<timestamp>.log`.
+- **Structured Logging**: All operations output colorized console feedback while simultaneously logging detailed execution traces to `logs/install-<timestamp>.log` (`modules/core.sh`).
 
 ### Core Engine Modules (`modules/`)
 
@@ -87,13 +91,15 @@ graph TD
 
 The validation engine ensures that post-installation execution leaves the operating system in a 100% verified, production-ready state matching repository specifications without making destructive runtime changes.
 
-```
+```text
 bin/arch-postinstall
 ├── lib/
-│   ├── common.sh        # System introspection, UEFI/BIOS detection, YAML parser wrappers (yq)
+│   ├── common.sh        # System introspection, UEFI/BIOS detection, JSON escaping
+│   ├── yaml.sh          # Shared yq YAML parser helpers (used by both engines)
 │   ├── output.sh        # TTY detection, colored icons (✓, ⚠, ✗, ○, ℹ), scorecards
-│   ├── checks.sh        # Check accumulator, assertions engine, clean JSON serializer
+│   ├── checks.sh        # Check accumulator, assertions engine, pure-bash JSON serializer
 │   ├── doctor.sh        # Diagnosis engine: expected vs current diffs & copy-paste fixes
+│   ├── drift.sh         # Declared vs explicitly installed package drift detector
 │   └── planner.sh       # Dry-run execution planner (desired vs current state preview)
 └── scripts/check/       # 14 Modular verification categories
     ├── base.sh          # OS, hostname, timezone, locale, microcode, kernel
@@ -118,10 +124,13 @@ bin/arch-postinstall
 
 Starting with Hyprland 0.55+, the compositor utilizes a native **Lua configuration engine** (`hyprland.lua`). The workbench structures this environment into an organized, modular hierarchy under `dotfiles/hypr/`:
 
-```
+```text
 dotfiles/hypr/
-├── hyprland.lua                  # Primary entry point
-├── theme.lua                     # Active color scheme & layer rules
+├── hyprland.lua                  # Primary entry point (sources ~/.cache/arch-theme/theme.lua)
+├── hypridle.conf                 # Idle lock, media pause & DPMS configuration
+├── hyprlock.conf                 # Lock screen layout
+├── hyprpaper.conf                # Wallpaper daemon base config
+├── README.md                     # Hyprland index linking to manuals/
 │
 ├── config/                       # Core compositor modules
 │   ├── monitors.lua              # Displays, scaling & output resolutions
@@ -134,17 +143,17 @@ dotfiles/hypr/
 │   ├── permissions.lua           # Hyprland security permission rules
 │   │
 │   └── keybinds/                 # Modular keybinding subsystem
-│       ├── init.lua              # Keybind loader
+│       ├── init.lua              # Keybind loader (+ optional user_overrides)
 │       ├── core.lua              # Applications, window management, workspaces
 │       ├── media.lua             # Volume, mic, brightness, media keys
-│       ├── utilities.lua         # Power menu, screenshots, maintenance
-│       └── personal.lua          # Personal tool hotkeys
+│       ├── utilities.lua         # Power menu, screenshots, OCR, recording, Keep Awake
+│       └── personal.lua          # Personal tool hotkeys, themes, wallpapers, manuals
 │
-├── themes/
-│   └── presets/                  # 16 curated color palette presets (Lua)
-│
+├── themes/presets/               # 16 curated color palette presets (Lua)
+├── manuals/                      # Offline user manuals rendered by glow
+├── menus/                        # Structured Rofi menu JSON definitions
 ├── scripts/                      # Desktop automation scripts
-└── assets/                       # Backgrounds, logos, and icons
+└── assets/                       # Bundled wallpapers
 ```
 
 ### Lua Configuration Architecture & Lifecycle
@@ -162,19 +171,21 @@ The theming system enables seamless dark/light switching and full palette transi
 sequenceDiagram
     participant User
     participant Switcher as toggle_theme.sh / theme_picker.sh
-    participant Hyprland as Hyprland (theme.lua)
-    participant Waybar as Waybar (colors.css)
-    participant SwayNC as SwayNC (colors.css)
-    participant Terminals as Kitty / Alacritty
-    participant GTK as GTK & Desktop Interface
+    participant Sync as sync_theme.sh --all
+    participant Cache as ~/.cache/arch-theme/
+    participant Hypr as Hyprland / Hyprlock
+    participant Bars as Waybar / SwayNC / Rofi
+    participant Terms as Kitty / Alacritty / Fish / OMP
+    participant Wall as wonderwall.sh (hyprpaper v0.8+)
 
     User->>Switcher: Trigger SUPER + Alt + T or SUPER + Shift + T
-    Switcher->>GTK: Set color-scheme (prefer-dark / prefer-light)
-    Switcher->>Hyprland: Copy themes/presets/<scheme>.lua -> theme.lua
-    Switcher->>Waybar: Swap colors.css & send SIGUSR2
-    Switcher->>SwayNC: Swap colors.css & reload via swaync-client -rs
-    Switcher->>Terminals: Update theme.conf & send SIGUSR2
-    Switcher->>Hyprland: Preload & set wallpaper via hyprpaper
+    Switcher->>Switcher: Write ~/.cache/theme_mode & theme_scheme
+    Switcher->>Hypr: Set GTK3 theme & icon theme via gsettings
+    Switcher->>Sync: Re-render all 9 theme targets
+    Sync->>Cache: Generate theme.lua, waybar-style.css, swaync-style.css, rofi-colors.rasi, kitty-theme.conf, alacritty-theme.toml, hyprlock-colors.conf, ohmyposh.omp.json, fish-theme.fish
+    Sync->>Bars: Reload Waybar (SIGUSR2 / waybar_mode.sh) & SwayNC (swaync-client -rs)
+    Sync->>Terms: Reload Kitty (SIGUSR1, fallback SIGUSR2), Alacritty copy & Fish colors
+    Switcher->>Wall: Apply matching wallpaper via hyprpaper IPC (no preload)
     Switcher-->>User: Desktop Notification (Scheme & Mode)
 ```
 

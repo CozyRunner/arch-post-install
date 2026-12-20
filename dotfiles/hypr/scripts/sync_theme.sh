@@ -35,7 +35,7 @@ _resolve_dir() {
 }
 
 SWAYNC_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/swaync" "swaync")"
-WAYBAR_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/waybar" "waybar")"
+WAYBAR_DIR="${WAYBAR_DIR:-$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/waybar" "waybar")}"
 ROFI_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/rofi" "rofi")"
 KITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/kitty" "kitty")"
 ALACRITTY_DIR="$(_resolve_dir "${XDG_CONFIG_HOME:-$HOME/.config}/alacritty" "alacritty")"
@@ -163,20 +163,38 @@ sync_swaync() {
 
 sync_waybar() {
     echo "Waybar:"
-    local src
+    local src waybar_mode cfg_file
     src=$(resolve_file "$WAYBAR_DIR" "colors" "css")
+    waybar_mode=$(tr -d '[:space:]' < "${XDG_CACHE_HOME:-$HOME/.cache}/waybar_mode" 2>/dev/null || echo "pro")
+    [[ "$waybar_mode" == "minimal" ]] || waybar_mode="pro"
+
+    if [[ "$waybar_mode" == "minimal" && -f "$WAYBAR_DIR/config-minimal.jsonc" ]]; then
+        cfg_file="$WAYBAR_DIR/config-minimal.jsonc"
+    else
+        cfg_file="$WAYBAR_DIR/config.jsonc"
+    fi
+
     if build_gtk_cache_style "$WAYBAR_DIR" "$src" "waybar-style.css"; then
-        echo "  ✓ waybar-style.css ← $src"
+        if [[ "$waybar_mode" == "minimal" && -f "$WAYBAR_DIR/style-minimal.css" ]]; then
+            {
+                echo ""
+                cat "$WAYBAR_DIR/style-minimal.css"
+            } >> "$THEME_CACHE_DIR/waybar-style.css"
+        fi
+        echo "  ✓ waybar-style.css ← $src (mode: $waybar_mode)"
     else
         echo "  ✗ waybar-style.css — no matching file found"
     fi
+
     if pgrep -x waybar >/dev/null 2>&1; then
-        if pgrep -xa waybar 2>/dev/null | grep -q "waybar-style\.css"; then
+        local cmdline
+        cmdline="$(pgrep -xa waybar 2>/dev/null || true)"
+        if [[ "$cmdline" == *"waybar-style.css"* && ( ( "$waybar_mode" == "pro" && "$cmdline" != *"config-minimal.jsonc"* ) || ( "$waybar_mode" == "minimal" && "$cmdline" == *"config-minimal.jsonc"* ) ) ]]; then
             pkill -SIGUSR2 waybar 2>/dev/null || true
         else
             pkill -x waybar 2>/dev/null || true
             sleep 0.2
-            _launch_wayland_bg waybar -s "$THEME_CACHE_DIR/waybar-style.css"
+            _launch_wayland_bg waybar -c "$cfg_file" -s "$THEME_CACHE_DIR/waybar-style.css"
         fi
     fi
 }

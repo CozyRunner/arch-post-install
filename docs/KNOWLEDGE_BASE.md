@@ -32,7 +32,7 @@ Unlike conventional shell setup scripts that execute unstructured shell commands
 
 - **Bash-Only Runtime**: No secondary build tools, compilers, or package managers (e.g., Python, Node, Cargo) are required to execute or test the framework. Everything runs natively under GNU `bash` (v5+).
 - **Declarative Source of Truth**: All target packages, systemd services, filesystem mountpoints, user groups, and symlinked configuration directories are declared in human-readable YAML documents (`config/base.yaml`, `config/hyprland.yaml`, `config/user.yaml`).
-- **Hard Dependency on `yq`**: Configuration is parsed strictly via the Go implementation of `yq` (v4+). There is **no fallback regex/grep parser** — earlier grep-based fallbacks failed silently on nested keys. Missing parser invocations abort immediately with exit code `4`.
+- **Hard Dependency on `yq`**: Configuration is parsed strictly via **`kislyuk/yq`** (the `jq`-based YAML wrapper shipped by Arch's `extra/yq`). There is **no fallback regex/grep parser** — earlier grep-based fallbacks failed silently on nested keys. Missing parser invocations abort immediately with exit code `4`.
 - **Fail-Loud Philosophy**: The engine explicitly rejects silent failures. Commands are wrapped with `run_logged` to preserve pipeline exit codes independent of `pipefail`, and state checks verify actual system state rather than assuming command success.
 - **Fail-Safe Symlinking**: Existing files, directories, or legacy symlinks in `~/.config/` are automatically backed up to a timestamped archive (`~/.config-backup-<timestamp>/`) prior to symlink creation.
 - **Strict Separation of Privileges**: Validation, health inspection, dry-run planning, and dotfile deployment run entirely in unprivileged user space. Elevated permissions (`sudo`) are requested only when mutation of root-owned subsystems is strictly necessary.
@@ -70,15 +70,17 @@ flowchart TD
     end
 
     subgraph ReadOnlyEngine ["Engine B: Read-Only Validator & Planner (bin/arch-postinstall)"]
-        CLI["bin/arch-postinstall\n(Unified Entry: check | health | doctor | fix | plan)"]
-        LibCommon["lib/common.sh\n(Introspection & YAML accessors)"]
-        LibChecks["lib/checks.sh\n(Accumulator & 7-Arg Assertion API)"]
+        CLI["bin/arch-postinstall\n(check | health | doctor | fix | status | plan | drift | install | list)"]
+        LibCommon["lib/common.sh\n(Introspection & JSON escaping)"]
+        LibYaml["lib/yaml.sh\n(Shared yq YAML parser)"]
+        LibChecks["lib/checks.sh\n(Accumulator, 7-Arg API, JSON renderer)"]
         LibDoctor["lib/doctor.sh\n(Diagnosis & Safe Fix Dispatcher)"]
+        LibDrift["lib/drift.sh\n(Package drift detection)"]
         LibPlanner["lib/planner.sh\n(Dry-Run Discovery & Risk Analysis)"]
         LibOutput["lib/output.sh\n(Scorecards & TTY formatting)"]
         CheckCats["scripts/check/*.sh\n(14 Modular Verification Categories)"]
         
-        CLI --> LibCommon & LibChecks & LibDoctor & LibPlanner & LibOutput
+        CLI --> LibCommon & LibYaml & LibChecks & LibDoctor & LibDrift & LibPlanner & LibOutput
         CLI --> CheckCats
     end
 
@@ -108,7 +110,7 @@ flowchart TD
 | **Source Libraries** | `modules/*.sh`, `profiles/*.sh` | `lib/*.sh`, `scripts/check/*.sh` |
 | **Privilege Requirement** | Requires root (`sudo`) after mode selection | Root NOT required; degrades gracefully |
 | **Config Sources** | `config/base.yaml`, `config/hyprland.yaml` | `config/*.yaml`, `config/checks.conf` |
-| **Execution Modes** | `full`, `base`, `dotfiles` | `check`, `health`, `doctor`, `fix`, `plan`, `status` |
+| **Execution Modes** | `full`, `base`, `dotfiles` | `check`, `health`, `doctor`, `fix`, `status`, `plan`, `drift`, `install`, `list` |
 | **Dry-Run Mechanism** | Delegates directly to `arch-postinstall plan` | Self-contained discovery engine (`lib/planner.sh`) |
 | **Idempotency Goal** | Conditional checks before applying changes | Read-only; zero mutation |
 
@@ -116,7 +118,7 @@ flowchart TD
 
 ## 3. Directory & Component Inventory
 
-```
+```text
 arch-post-install/
 ├── bin/
 │   └── arch-postinstall            # Unified CLI entry point for validation and diagnostics
@@ -126,38 +128,41 @@ arch-post-install/
 │   ├── hyprland.yaml               # Desktop packages, AUR dependencies, dotfiles list
 │   └── user.yaml                   # User-specific keybinding overrides and theme preferences
 ├── docs/
+│   ├── archive/                    # Historical pre-Lua Hyprland .conf snapshots (read-only)
 │   ├── check-framework.md          # Architectural guide for check categories
 │   ├── roadmap.md                  # Development trajectory and planned expansions
 │   └── KNOWLEDGE_BASE.md           # This document (authoritative technical guide)
-├── dotfiles/                       # 18 Modular user configurations deployed to ~/.config/
+├── dotfiles/                       # 19 config dirs (16 symlinked by config/hyprland.yaml; gtk, kvantum, theme auxiliary)
 │   ├── alacritty/                  # Alacritty terminal emulator configuration & themes
 │   ├── calcure/                    # Terminal calendar and task manager
 │   ├── clipse/                     # Wayland clipboard history daemon configuration
 │   ├── fastfetch/                  # Fast system fetch display configuration
 │   ├── fish/                       # Interactive Fish shell configuration & functions
 │   ├── gtk/                        # GTK 2.0 / 3.0 / 4.0 settings & bookmark assets
-│   ├── hypr/                       # Hyprland 0.55+ Lua configuration, scripts, and themes
+│   ├── hypr/                       # Hyprland 0.55+ Lua configuration, scripts, manuals, themes
 │   ├── kitty/                      # Primary Kitty GPU-accelerated terminal configuration
 │   ├── kvantum/                    # Qt theme engine configuration
-│   ├── nvim/                       # Neovim IDE configuration (LazyVim distribution)
+│   ├── nvim/                       # Neovim IDE configuration (LazyVim starter, Apache-2.0)
 │   ├── ohmyposh/                   # Prompt themes for shell environments
 │   ├── rofi/                       # Rofi application launcher and quick-settings themes
 │   ├── superfile/                  # Modern terminal file manager
 │   ├── swaync/                     # SwayNotificationCenter configuration & styling
 │   ├── theme/                      # Global theme state descriptors
 │   ├── tui-journal/                # Terminal journaling and notes application
-│   ├── waybar/                     # Waybar top-bar configuration, style, and helper scripts
+│   ├── waybar/                     # Waybar Pro/Minimal configs, styles, and helper scripts
 │   ├── yazi/                       # Blazing-fast terminal file manager with image previews
 │   └── zellij/                     # Terminal workspace multiplexer configuration
 ├── lib/
 │   ├── checks.sh                   # Check registry, accumulator, allowlist validator, JSON engine
-│   ├── common.sh                   # System introspection, yq parser wrappers, probe helpers
+│   ├── common.sh                   # System introspection, JSON escaping, probe helpers
 │   ├── doctor.sh                   # Root-cause diagnostic generator and interactive fixer
+│   ├── drift.sh                    # Declared vs explicitly installed package drift detector
 │   ├── output.sh                   # TTY formatting, colors, symbols, and visual scorecards
-│   └── planner.sh                  # Dry-run execution engine with desired-vs-current risk analysis
+│   ├── planner.sh                  # Dry-run execution engine with desired-vs-current risk analysis
+│   └── yaml.sh                     # Shared yq parser wrappers (used by both engines)
 ├── modules/
 │   ├── btrfs.sh                    # Snapper automated snapshots, subvolume configuration
-│   ├── core.sh                     # Core logging (log_step, log_success), run_logged, yq helpers
+│   ├── core.sh                     # Core logging (log_step, log_success), run_logged, sudo keepalive
 │   ├── dotfiles.sh                 # Dotfile backup and symlink deployment engine
 │   ├── flatpak.sh                  # Flatpak runtime and application installation
 │   ├── packages.sh                 # Batch pacman and AUR installation via yay
@@ -182,19 +187,20 @@ arch-post-install/
 │   │   ├── security.sh             # UID 0 checks, wheel members, SSH posture, UFW firewall
 │   │   ├── systemd.sh              # Failed units, system state, declarative service conformance
 │   │   └── time.sh                 # Clock synchronization, timezone conformance, NTP status
+│   ├── checklist.sh                # Interactive pre-flight checklist before installation
 │   ├── fonts.sh                    # Font cache generator helper
 │   ├── install_yay.sh              # Automated yay AUR helper bootstrapping
 │   ├── setup_fish.sh               # Fish shell configuration bootstrap
 │   ├── setup_kwallet.sh            # PAM KWallet automated unlock configuration
 │   └── setup_waybar_media.sh       # Waybar media widget script installer
 ├── tests/
-│   ├── lint_check_slots.sh         # Static AST linter for check script 7-argument signatures
+│   ├── lint_check_slots.sh         # Static linter for check script 7-argument signatures
 │   ├── test_categories.sh          # End-to-end category runner test
 │   ├── test_cli.sh                 # CLI flags, help, version, and exit-code validation
 │   ├── test_framework.sh           # Unit tests for assertion counters and accumulator
 │   ├── test_json.sh                # JSON schema validity and jq-compliance verification
 │   ├── test_plan.sh                # Declarative dry-run planner comprehensive test suite
-│   ├── test_regressions.sh         # Unit regression test suite (95+ locked assertions)
+│   ├── test_regressions.sh         # Fast unit regression test suite
 │   └── test_runner.sh              # Test suite orchestrator
 ├── AGENTS.md                       # Strict guidelines and invariants for AI agents
 ├── ARCHITECTURE.md                 # System architecture overview
@@ -262,7 +268,7 @@ flowchart TD
 
     RunCheck & RunHealth & RunBoth --> Accumulate[Accumulate results in CHECKS_RESULTS array]
     Accumulate --> OutputFmt{JSON mode?}
-    OutputFmt -- Yes --> RenderJSON[Serialize via jq to standard JSON schema]
+    OutputFmt -- Yes --> RenderJSON[Render pure-bash JSON schema via render_json]
     OutputFmt -- No --> RenderTTY[Format ANSI scorecards & summary banner]
 
     RunDiag --> DocAnalyze[lib/doctor.sh: Filter FAIL and WARN records]
@@ -336,14 +342,17 @@ fail <category> <name> <message> <details> <fix_cmd> <expected> <current>
 
 Internal check records are stored in the global Bash array `CHECKS_RESULTS`. To prevent record corruption from pipelines, semicolons, and arbitrary prose, fields are delimited by `CHECK_FIELD_SEP=$'\x1f'` (ASCII Unit Separator, 31 decimal):
 
-```
+```text
 Record Format:
 <cat>\x1f<name>\x1f<status>\x1f<message>\x1f<details>\x1f<fix_cmd>\x1f<expected>\x1f<current>
 ```
 
-Parsing pattern across readers:
+Parsing pattern across readers (zero-fork helper in `lib/checks.sh` preserving multi-line fields):
 ```bash
-IFS="${CHECK_FIELD_SEP}" read -r cat name status msg details fix exp cur <<< "${record}"
+unpack_check_record "${record}"
+cat="${CHECK_FIELD_VALUES[0]}"
+name="${CHECK_FIELD_VALUES[1]}"
+status="${CHECK_FIELD_VALUES[2]}"
 ```
 
 ### Remediation Security Model (`fix_cmd_is_safe`)
@@ -362,28 +371,25 @@ flowchart LR
     CheckBinary -- Yes --> Approve[Approve for execution under eval]
 ```
 
-`FIX_CMD_ALLOWED_CMDS` contains ~55 vetted binaries, including:
-`pacman`, `yay`, `systemctl`, `hostnamectl`, `timedatectl`, `localectl`, `ufw`, `btrfs`, `snapper`, `chmod`, `chown`, `mkdir`, `tee`, `xargs`, `sed`, `install.sh`.
+`FIX_CMD_ALLOWED_CMDS` (`lib/checks.sh`) contains **48** vetted entries, including:
+`sudo`, `pacman`, `yay`, `paru`, `pikaur`, `systemctl`, `journalctl`, `ufw`, `hostnamectl`,
+`timedatectl`, `localectl`, `chmod`, `chown`, `mkdir`, `tee`, `xargs`, `sed`, `flatpak`, and `./install.sh`.
 
 ### JSON Schema Contract (`--json`)
 
-When invoked with `--json`, `arch-postinstall` outputs a machine-readable payload validated against standard schema expectations:
+When invoked with `--json`, `render_json()` (`lib/checks.sh`) emits machine-readable JSON in pure bash (no `jq` dependency; `jq` is only used by `tests/test_json.sh` and Waybar scripts):
 
 ```json
 {
-  "schema_version": "1.0.0",
-  "generated_at": "2026-11-12T10:15:25+05:30",
-  "command": "check",
-  "profile": "hyprland",
+  "status": "fail",
   "summary": {
-    "total": 42,
-    "passed": 38,
-    "warnings": 3,
-    "failures": 1,
-    "skipped": 0,
-    "score_percent": 90
+    "pass": 38,
+    "warn": 3,
+    "fail": 1,
+    "skip": 0,
+    "info": 0
   },
-  "results": [
+  "checks": [
     {
       "category": "security",
       "name": "ufw_status",
@@ -397,6 +403,7 @@ When invoked with `--json`, `arch-postinstall` outputs a machine-readable payloa
   ]
 }
 ```
+Optional fields (`details`, `suggested_fix`, `expected`, `current`) are omitted when empty.
 
 ---
 
@@ -519,9 +526,9 @@ To provide user-customizable overrides in `config/user.yaml`:
 
 ### Test Suite Map
 
-```
+```text
 tests/test_runner.sh (Master Orchestrator)
-├── test_regressions.sh  # Unit regression suite (95+ assertions; ~1.5s runtime)
+├── test_regressions.sh  # Fast unit regression suite (~1.5s runtime)
 ├── test_framework.sh    # Accumulator state, counters, reset logic
 ├── test_cli.sh          # Argument parsing, flags, help, exit-code contract
 ├── test_json.sh         # JSON schema conformance & jq parseability
@@ -542,8 +549,8 @@ bash tests/lint_check_slots.sh
 
 ### ShellCheck & CI Behavior
 
-- Local `make lint` runs `shellcheck ... 2>/dev/null || echo "shellcheck not installed."`. Therefore, **local `make lint` does not fail when ShellCheck is absent**.
-- GitHub Actions CI (`.github/workflows/lint.yml` using `ludeeus/action-shellcheck`) is the authoritative enforcement gate. Always verify bash scripts manually before committing:
+- Local `make lint` runs `shellcheck -S warning` when installed (failing on warnings) and prints an install hint when absent.
+- GitHub Actions CI (`.github/workflows/lint.yml`) installs `shellcheck`, `lua5.4`, `fish`, `yq`, and `jq`, and runs `make lint` + `bash tests/lint_docs.sh` as the authoritative enforcement gate:
   ```bash
   bash -n scripts/check/*.sh lib/*.sh modules/*.sh dotfiles/hypr/scripts/*.sh
   ```
@@ -569,8 +576,8 @@ bash tests/lint_check_slots.sh
 3. **Dual-Bus Systemd Services**:
    Services like `pipewire`, `wireplumber`, and `dunst` run on the **user bus** (`systemctl --user`), not the system bus. Enabling user units requires an active user manager or `loginctl enable-linger <user>`.
 
-4. **Hard Dependency on `yq` (Go Version)**:
-   Ensure `yq` is installed (`pacman -S yq`). Python's `yq` has different command-line syntax and is incompatible with the Go `yq` expressions used throughout the engine.
+4. **Hard Dependency on `yq` (`kislyuk/yq`)**:
+   Ensure Arch's `yq` package (`pacman -S yq`, the `jq`-based YAML wrapper) is installed. Mike Farah's Go `yq` uses different filter syntax unless invoked with matching compatibility flags.
 
 ### Defect Backlog (`IMPROVEMENTS.md`) Quick Reference
 
@@ -589,11 +596,12 @@ The following table summarizes active and resolved items from the project defect
 | **9** | P1 | `eval` executed unvalidated remediation strings under sudo | Closed | `lib/checks.sh` (`fix_cmd_is_safe`) |
 | **10** | P1 | Pipe delimiter `\|` corrupted check records and shifted fields | Closed | Switched to `\x1f` Unit Separator |
 | **11** | P2 | Remediations placed in details slot; prose placed in fix slot | Closed | 13 sites fixed + `lint_check_slots.sh` |
-| **12** | P2 | Duplicated YAML parsing helpers in `lib/` and `modules/` | Open | Extract into common `lib/yaml.sh` |
-| **13** | P2 | `json_escape` trailing quote stripping and multiline escaping | Open | `lib/common.sh` |
-| **14** | P2 | Idempotency edge cases (zram restart, vconsole overwrite) | Open | `modules/system.sh`, `users.sh` |
-| **15** | P2 | Service dual-bus probing (system vs user units) | Open | `modules/services.sh` |
-| **16** | P2 | Portal units (`xdg-desktop-portal-hyprland`) undeclared in services | Open | `config/hyprland.yaml` |
+| **12** | P2 | Duplicated YAML parsing helpers in `lib/` and `modules/` | Closed | Extracted into shared `lib/yaml.sh` |
+| **13** | P2 | `json_escape` trailing quote stripping and multiline escaping | Closed | `lib/common.sh` |
+| **14** | P2 | Idempotency edge cases (zram restart, vconsole overwrite) | Closed | `modules/system.sh`, `users.sh` |
+| **15** | P2 | Service dual-bus probing (system vs user units) | Closed | `modules/services.sh` |
+| **16** | P2 | Portal units (`xdg-desktop-portal-hyprland`) undeclared in services | Closed | `config/hyprland.yaml` |
+| **17–20** | P2–P3 | Hardening, docs, drift detection, and CI verification | Closed | See `IMPROVEMENTS.md` |
 
 ---
 

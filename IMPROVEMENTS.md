@@ -95,7 +95,7 @@ The `if` handled `-d dest` (backup) and `-L dest` (unlink), but a **plain file**
 
 Reproduction (verified in sandbox, pre-fix):
 
-```
+```text
 before:  ~/.config/myapp  = regular file, "IMPORTANT USER DATA"
   -> branch: NONE (no backup performed)
 after:   ~/.config/myapp -> /…/dotfiles/myapp   (symlink, DATA LOST)
@@ -288,7 +288,7 @@ This is a real behaviour change: an unsafe fix that previously ran now does not.
 
 `register_check` rewrote pipes in `fix_cmd` to `&&`. `scripts/check/base.sh:94` supplies:
 
-```
+```bash
 sudo locale-gen && echo 'LANG=…' | sudo tee /etc/locale.conf
 ```
 
@@ -302,7 +302,7 @@ Records are now delimited by `CHECK_FIELD_SEP` = ASCII Unit Separator (`$'\x1f'`
 
 **The second half was worse than the backlog recorded.** A `|` in `name` did not merely corrupt `fix`; it shifted the record so that `fix` received the **details** string. Since `doctor` passes `fix` straight to `eval` (item 9), that was a second injection path, and it survived the item-9 validator only because item 9 now also validates the *shape* of the command. Reproduced before the fix:
 
-```
+```text
 name=group_wheel        <-- truncated at the injected '|'
 fix=details             <-- field shifted: was 'sudo true'
 ```
@@ -381,8 +381,8 @@ Also fixed: `filesystem.sh` passed `expected` (`"read-write"`) into the `fix_cmd
 - [x] `ARCHITECTURE.md:155` — duplicate `## 4.` heading (two sections numbered 4) resolved.
 - [x] `ARCHITECTURE.md:141` — claims 14 Lua presets; 16 exist (updated).
 - [x] `ARCHITECTURE.md` lists 7 theme schemes; 8 families (16 variants) ship (updated).
-- [x] `yq` — the tool that decides whether the engine works — is documented as a hard dependency across `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md`, with mandatory checks in `Makefile:76` and preflights in `install.sh` / `arch-postinstall`.
-- [x] File trees in `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `dotfiles/hypr/README.md` updated to accurately reflect `lib/planner.sh`, `tests/test_plan.sh`, `tests/test_regressions.sh`, `tests/lint_check_slots.sh`, `dotfiles/swaync/`, and removal of root `archive/`.
+- [x] `yq` — the tool that decides whether the engine works — is documented as a hard dependency across `README.md`, `ARCHITECTURE.md`, `docs/check-framework.md`, and `CONTRIBUTING.md`, with mandatory checks in `Makefile:80-101` (`prereq:`) and preflights in `install.sh` / `arch-postinstall`.
+- [x] File trees in `README.md`, `ARCHITECTURE.md`, and `docs/check-framework.md` updated to accurately reflect `lib/planner.sh`, `lib/yaml.sh`, `lib/drift.sh`, `tests/`, `dotfiles/swaync/`, and removal of root `archive/`.
 - [x] Corrected 7-argument contract violation in `docs/check-framework.md` and documented `tests/lint_check_slots.sh`.
 - [x] Corrected stale keybindings (`SUPER + Alt + T` / `SUPER + Shift + T`), PipeWire sound troubleshooting, and modern `hyprctl rollinglog` diagnostics.
 

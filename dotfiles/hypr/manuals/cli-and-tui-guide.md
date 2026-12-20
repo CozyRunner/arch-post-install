@@ -10,17 +10,17 @@ Run from the repository root (`~/arch-post-install`):
 
 | Command | Purpose |
 |---|---|
-| `make checklist` | Run read-only pre-flight checks before setup (`MODE=full\|base\|dotfiles`) |
-| `./install.sh -d` | Safe, rootless dry-run preview via the planner (`make plan`) |
-| `./install.sh` | Interactive setup (`full` / `base` / `dotfiles`) with checklist & `[y/N/p]` prompt |
-| `./bin/arch-postinstall check` | Verify OS, bootloader, packages, services, filesystem, security & desktop conformance |
-| `./bin/arch-postinstall health` | Inspect live daemons, failed units, thermals, RAM/disk usage & network |
-| `./bin/arch-postinstall doctor` | Compare expected vs current state and print exact fix commands |
-| `./bin/arch-postinstall doctor --fix` | Interactively apply allowlisted remediations (`make fix`) |
-| `./bin/arch-postinstall drift` | Find explicitly installed packages missing from `config/*.yaml` (`make drift`) |
-| `make clean-backups` | Prune old `~/.config-backup-*` snapshots (retains newest 3) |
-| `make lint` | Static checks: shell syntax, slot linter, YAML, JSON, Lua, Rofi & Kitty configs |
-| `make test` | Run automated test suites (`tests/test_regressions.sh` for fast ~1.5s loop) |
+| `make checklist` | Pre-flight checks before setup (`MODE=full\|base\|dotfiles`) |
+| `./install.sh -d` | Safe, rootless dry-run preview (`make plan`) |
+| `./install.sh` | Interactive setup (`full`/`base`/`dotfiles`) with checklist |
+| `./bin/arch-postinstall check` | Check OS, boot, packages, units, FS, security & desktop |
+| `./bin/arch-postinstall health` | Inspect live daemons, failed units, thermals & network |
+| `./bin/arch-postinstall doctor` | Show expected vs current state and suggested fix commands |
+| `./bin/arch-postinstall doctor --fix` | Interactively apply allowlisted fixes (`make fix`) |
+| `./bin/arch-postinstall drift --export` | Find undeclared packages; emit YAML snippet |
+| `make clean-backups` | Prune `~/.config-backup-*` snapshots (keeps newest 3) |
+| `make lint` | Syntax, slot linter, YAML, JSON, Lua, Fish, Rofi & Kitty |
+| `make test` | Run automated test suites (`make test-fast` for quick loop) |
 
 Add `--json` (`JSON=1` with `make`) to `check`, `health`, `doctor`, `status`, `plan`, or `drift` for machine-readable output.
 
@@ -42,7 +42,7 @@ Add `--json` (`JSON=1` with `make`) to `check`, `health`, `doctor`, `status`, `p
 | `impala` / `bluetui` | Wi-Fi & Bluetooth TUI managers |
 | `ncdu` / `dust` | Disk usage analyzers |
 | `zellij` | Terminal workspace multiplexer |
-| `atuin`, `zoxide`, `eza`, `bat`, `ripgrep`, `fd`, `fzf` | Shell history, smart `cd`, modern `ls`/`cat`/`grep`/`find` |
+| `atuin`, `zoxide`, `eza`, `bat`, `rg`, `fd`, `fzf` | Shell history, `cd`, modern CLI tools |
 
 ---
 

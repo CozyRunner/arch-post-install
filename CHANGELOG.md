@@ -1,8 +1,28 @@
 # Changelog
 
-All notable changes to the Arch Post-Install project are documented in this file.
+All notable changes to the **Arch Linux Post-Installation Workbench** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Older entries use date-based headings prior to semantic release tagging; CLI version `2.2.0` is defined in `bin/arch-postinstall`.
+
+## [Unreleased]
+
+### Added
+- `dotfiles/waybar/config-minimal.jsonc`, `dotfiles/waybar/style-minimal.css`, `dotfiles/waybar/scripts/waybar_mode.sh`:
+  - Added Waybar **Minimal Mode** (40px slim bar with Arch icon, workspaces, compact `HH:MM` clock, audio/network/battery icons, notification bell, and power button) alongside full **Pro Mode** (`config.jsonc`, 52px), persisted via `~/.cache/waybar_mode` with CLI/Rofi selector (`waybar_mode.sh [minimal|pro|toggle|menu|status|config-path|launch]`).
+- `tests/test_regressions.sh`:
+  - Added regression assertions verifying `config-minimal.jsonc` schema, Arch icon right-click mode toggles (removed from clock), Appearance menu toggle, `autostart.lua` launch hook, `waybar_mode.sh` toggling, and minimal CSS appending inside `sync_theme.sh`.
+- `SECURITY.md`, `docs/archive/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`, `tests/lint_docs.sh`:
+  - Added security reporting policy, legacy archive disclaimer, pull-request checklist template, weekly GitHub Actions Dependabot updates, and shared Markdown hygiene linter (`lint_docs.sh`).
+
+### Changed
+- `.github/workflows/lint.yml`, `Makefile`:
+  - Hardened CI with least-privilege `permissions: contents: read`, `concurrency` cancellation, `workflow_dispatch`, and `timeout-minutes`; replaced unpinned `ludeeus/action-shellcheck@master` with direct `shellcheck` via unified `make lint` (covering `dotfiles/rofi/theme-toggle.sh`, `dotfiles/yazi/preview.sh`, `bash -n`, `lint_check_slots.sh`, `lint_docs.sh`, `yq`, `jq`, `luac -p`, and `fish -n`); added `yq` compatibility check and dedicated Documentation Hygiene job.
+  - Updated `Makefile` `lint` target so `shellcheck` fails on warnings when installed locally (instead of swallowing exit codes) and prints an install hint when absent.
+- `dotfiles/waybar/config.jsonc`, `dotfiles/hypr/scripts/floating_menu.sh`, `dotfiles/hypr/scripts/sync_theme.sh`, `dotfiles/hypr/config/autostart.lua`, `dotfiles/waybar/README.md`, `dotfiles/hypr/manuals/user-manual.md`, `Makefile`:
+  - Moved Waybar mode toggle to right-click on the Arch Linux icon (`custom/arch`) in both Waybar configs (removed from `clock`), added dynamic **Waybar Mode** toggle inside Control Center *Appearance & Theming*, updated `sync_waybar()` to preserve active mode config and append `style-minimal.css` across all 14 themes, switched autostart launch to `waybar_mode.sh launch`, validated `config-minimal.jsonc` in `make lint`, and updated documentation.
+- Documentation quality overhaul across `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `IMPROVEMENTS.md`, `docs/KNOWLEDGE_BASE.md`, `docs/check-framework.md`, `docs/roadmap.md`, `dotfiles/{hypr,waybar,swaync,nvim}/README.md`, and `dotfiles/hypr/manuals/*`:
+  - Aligned docs with `lib/yaml.sh`, `lib/drift.sh`, pure-bash `render_json()` schema, 48-entry `FIX_CMD_ALLOWED_CMDS`, out-of-tree `~/.cache/arch-theme/` caching, Lua-only Hyprland configs, Waybar Pro/Minimal modes, and Contributor Covenant v2.1; trimmed `dotfiles/hypr/README.md` into an index linking to `manuals/`; tagged bare code fences and tightened `glow -w 100` manual tables.
 
 ## [2026-12-20]
 
@@ -305,7 +325,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Theme Preview CLI** (`preview_theme.sh`): Generates an HTML color swatch preview page for any scheme and mode with browser preview, scheme comparison, and palette listing.
 - **User-Configurable Keybindings** (`config/user.yaml` + `generate_user_bindings.sh`): Allows overriding default keybindings (logout, lock, power menu, OCR, etc.) via user configuration compiled into Lua.
 - **Repository Quality & Governance**:
-  - Pre-commit hook (`.git/hooks/pre-commit`): Enforces `lint_check_slots.sh` and ShellCheck before commits.
+  - Pre-commit hook note: local `.git/hooks/pre-commit` is untracked by Git (install manually to run `lint_check_slots.sh` + `shellcheck` before commits).
   - Project architecture roadmap (`docs/roadmap.md`): Implementation phase and milestones tracker.
 
 ### Changed

@@ -1,0 +1,112 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "margin-top": 0,
+  "margin-bottom": 0,
+  "margin-left": 10,
+  "margin-right": 10,
+  "spacing": 0,
+  "modules-left": ["custom/arch", "hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": [
+    "pulseaudio",
+    "network",
+    "battery",
+    "custom/notification",
+    "custom/power"
+  ],
+  "custom/arch": {
+    "format": "<span font='14'></span>",
+    "tooltip": true,
+    "tooltip-format": "Apps (left-click) · Waybar Mode (right-click)",
+    "on-click": "pkill rofi || ~/.config/hypr/scripts/app_launcher.sh",
+    "on-click-right": "~/.config/waybar/scripts/waybar_mode.sh toggle"
+  },
+  "hyprland/workspaces": {
+    "sort-by-id": true,
+    "all-outputs": true,
+    "active-only": false,
+    "format": "{icon}",
+    "format-icons": {
+      "active": "―",
+      "default": "",
+      "empty": "",
+      "urgent": ""
+    },
+    "persistent-workspaces": {
+      "*": 1
+    }
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "{:L%A, %B %d, %Y}\n<tt><small>{calendar}</small></tt>",
+    "on-click": "kitty --class medium-floating-term -e calcure"
+  },
+  "pulseaudio": {
+    "format": "{icon}",
+    "format-bluetooth": "{icon} 󰂯",
+    "format-bluetooth-muted": "󰝟",
+    "format-muted": "󰝟",
+    "tooltip-format": "{desc} · {volume}%",
+    "format-icons": {
+      "headphone": "󰋋",
+      "hands-free": "󰋎",
+      "headset": "󰋎",
+      "phone": "",
+      "portable": "",
+      "car": "",
+      "default": ["󰕿", "󰖀", "󰕾"]
+    },
+    "on-click": "kitty --class floating-term -e wiremix",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "network": {
+    "interface": "wl*",
+    "format-wifi": "",
+    "format-ethernet": "",
+    "format-linked": "",
+    "format-disconnected": "󰖪",
+    "tooltip-format-wifi": "{ifname} ({essid}) · {signalStrength}%\n{ipaddr}/{cidr} via {gwaddr}",
+    "tooltip-format-ethernet": "{ifname}\n{ipaddr}/{cidr} via {gwaddr}",
+    "tooltip-format-disconnected": "Disconnected",
+    "on-click": "kitty --class medium-floating-term -e impala",
+    "interval": 5
+  },
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": " {capacity}%",
+    "format-alt": "{icon} {time}",
+    "format-icons": ["", "", "", "", ""]
+  },
+  "custom/notification": {
+    "tooltip": false,
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "󱅫",
+      "none": "󰂚",
+      "dnd-notification": "󱅯",
+      "dnd-none": "󰂛",
+      "inhibited-notification": "󱅫",
+      "inhibited-none": "󰂚",
+      "dnd-inhibited-notification": "󱅯",
+      "dnd-inhibited-none": "󰂛"
+    },
+    "return-type": "json",
+    "exec-if": "which swaync-client",
+    "exec": "swaync-client -swb",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
+  },
+  "custom/power": {
+    "format": "",
+    "on-click": "~/.config/waybar/scripts/power_menu.sh",
+    "tooltip": false
+  }
+}

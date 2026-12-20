@@ -32,7 +32,7 @@
     "interval": 600,
     "tooltip": true,
     "on-click": "pkill rofi || ~/.config/hypr/scripts/app_launcher.sh",
-    "on-click-right": "~/.config/waybar/scripts/power_menu.sh",
+    "on-click-right": "~/.config/waybar/scripts/waybar_mode.sh toggle",
   },
   "hyprland/workspaces": {
     "sort-by-id": true,

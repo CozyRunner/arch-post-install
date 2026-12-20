@@ -1575,6 +1575,43 @@ EOF
         fail "sync_theme.sh applies per-scheme icon-theme, OhMyPosh, Fish, and Hyprlock colors cleanly" \
              "rofi=${gruv_rofi_icon}, omp=${gruv_omp_blue}"
     fi
+
+    # 25. Waybar Minimal & Pro modes: configs, Arch-icon toggle, Appearance menu, theme sync persistence
+    wb_mode_script="${ROOT_DIR}/dotfiles/waybar/scripts/waybar_mode.sh"
+    wb_min_cfg="${ROOT_DIR}/dotfiles/waybar/config-minimal.jsonc"
+    wb_min_css="${ROOT_DIR}/dotfiles/waybar/style-minimal.css"
+    wb_pro_cfg="${ROOT_DIR}/dotfiles/waybar/config.jsonc"
+    if [[ -x "${wb_mode_script}" && -s "${wb_min_cfg}" && -s "${wb_min_css}" ]] && \
+       jq -e '."modules-left" == ["custom/arch","hyprland/workspaces"] and ."modules-center" == ["clock"] and ."modules-right" == ["pulseaudio","network","battery","custom/notification","custom/power"] and .height == 40 and ."custom/arch"."on-click-right" == "~/.config/waybar/scripts/waybar_mode.sh toggle" and (.clock."on-click-right" == null)' "${wb_min_cfg}" >/dev/null 2>&1 && \
+       awk '/^  "custom\/arch": \{/,/^  \},?$/' "${wb_pro_cfg}" | grep -q 'waybar_mode\.sh toggle' && \
+       ! awk '/^  "clock": \{/,/^  \},?$/' "${wb_pro_cfg}" | grep -q 'waybar_mode\.sh' && \
+       grep -q 'Waybar Mode' "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh" && \
+       grep -q 'waybar_mode\.sh launch' "${ROOT_DIR}/dotfiles/hypr/config/autostart.lua"; then
+        ok
+    else
+        fail "Waybar minimal config/style, Arch icon right-click toggles, Appearance menu, and autostart hook configured"
+    fi
+
+    wb_mode_cache="${TMP_DIR}/wb_mode_cache"
+    wb_theme_cache="${TMP_DIR}/wb_theme_cache"
+    wb_empty_cfg="${TMP_DIR}/wb_empty_cfg"
+    mkdir -p "${wb_mode_cache}" "${wb_theme_cache}"
+    wb_cycle="$(
+        XDG_CACHE_HOME="${wb_mode_cache}" XDG_CONFIG_HOME="${wb_empty_cfg}" THEME_CACHE_DIR="${wb_theme_cache}" bash -c "
+            s0=\$('${wb_mode_script}' status)
+            '${wb_mode_script}' toggle >/dev/null
+            s1=\$('${wb_mode_script}' status)
+            p1=\$(basename \"\$('${wb_mode_script}' config-path)\")
+            '${wb_mode_script}' toggle >/dev/null
+            s2=\$('${wb_mode_script}' status)
+            '${wb_mode_script}' minimal >/dev/null
+            has_min=no
+            grep -q 'Waybar Minimal Mode Overrides' '${wb_theme_cache}/waybar-style.css' 2>/dev/null && has_min=yes
+            printf '%s|%s|%s|%s|%s' \"\$s0\" \"\$s1\" \"\$p1\" \"\$s2\" \"\$has_min\"
+        " 2>/dev/null || true
+    )"
+    assert_eq "pro|minimal|config-minimal.jsonc|pro|yes" "${wb_cycle}" \
+        "waybar_mode.sh toggles pro <-> minimal and sync_theme appends style-minimal.css"
 }
 
 

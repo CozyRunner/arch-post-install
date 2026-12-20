@@ -124,17 +124,23 @@ fish: ## Setup Fish + Fisher
 	@chmod +x scripts/setup_fish.sh
 	@bash scripts/setup_fish.sh
 
-lint: ## Run shellcheck, slot linter, syntax, YAML, JSON, Lua, Fish, Rofi, and Kitty checks
+lint: ## Run shellcheck, slot linter, docs linter, syntax, YAML, JSON, Lua, Fish, Rofi, and Kitty checks
 	@echo "Running shellcheck..."
-	@shellcheck -S warning bin/arch-postinstall lib/*.sh scripts/check/*.sh tests/*.sh install.sh modules/*.sh scripts/*.sh 2>/dev/null || echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"
+	@if command -v shellcheck &>/dev/null; then \
+		shellcheck -S warning bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh dotfiles/waybar/scripts/*.sh dotfiles/rofi/theme-toggle.sh dotfiles/yazi/preview.sh tests/*.sh || exit 1; \
+	else \
+		echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"; \
+	fi
 	@echo "Checking bash syntax..."
-	@for f in bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh dotfiles/waybar/scripts/*.sh tests/*.sh; do bash -n "$$f" || exit 1; done
+	@for f in bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh dotfiles/waybar/scripts/*.sh dotfiles/rofi/theme-toggle.sh dotfiles/yazi/preview.sh tests/*.sh; do bash -n "$$f" || exit 1; done
 	@echo "Checking check-script remediation slots..."
 	@bash tests/lint_check_slots.sh
+	@echo "Checking documentation hygiene..."
+	@bash tests/lint_docs.sh
 	@echo "Validating YAML configs..."
 	@for f in config/*.yaml; do yq '.' "$$f" >/dev/null || exit 1; done
 	@echo "Validating strict JSON configs..."
-	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/palettes.json dotfiles/ohmyposh/theme.json; do jq empty "$$f" >/dev/null || exit 1; done
+	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/palettes.json dotfiles/ohmyposh/theme.json dotfiles/waybar/config-minimal.jsonc; do jq empty "$$f" >/dev/null || exit 1; done
 	@if command -v luac &>/dev/null; then \
 		echo "Validating Lua configs..."; \
 		for f in dotfiles/hypr/*.lua dotfiles/hypr/config/*.lua dotfiles/hypr/config/keybinds/*.lua dotfiles/hypr/themes/presets/*.lua; do luac -p "$$f" || exit 1; done; \
