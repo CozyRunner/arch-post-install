@@ -549,11 +549,13 @@ bash tests/lint_check_slots.sh
 
 ### ShellCheck & CI Behavior
 
-- Local `make lint` runs `shellcheck -S warning` when installed (failing on warnings) and prints an install hint when absent.
+- **Local setup (Arch Linux):** `sudo pacman -S --needed git curl yq jq shellcheck python lua fish` (or AUR `shellcheck-bin` for a prebuilt binary without Haskell deps). Local `make lint` also validates `rofi` and `kitty` configs when installed.
+- Local `make lint` runs `shellcheck -S warning` when installed (failing on warnings) and prints an install hint when absent. Note that Arch ships ShellCheck **0.12+** (which enables **`SC2337`**, flagging piped `grep -q/-m/-L` races under `pipefail`), while Ubuntu CI runs **0.11+**.
 - GitHub Actions CI (`.github/workflows/lint.yml`) installs `shellcheck`, `lua5.4`, `fish`, `yq`, and `jq`, and runs `make lint` + `bash tests/lint_docs.sh` as the authoritative enforcement gate:
   ```bash
   bash -n scripts/check/*.sh lib/*.sh modules/*.sh dotfiles/hypr/scripts/*.sh
   ```
+- **Docs linter (`tests/lint_docs.sh`):** Checks all Markdown files for broken local links, hardcoded `file://` URIs, untagged/unclosed code fences, CRLF endings, trailing newlines, and `<=100`-char table rows in `dotfiles/hypr/manuals/`.
 
 ---
 
@@ -568,15 +570,23 @@ bash tests/lint_check_slots.sh
    run_logged "sudo pacman -S --noconfirm pkg" || log_warn "Package install failed"
    ```
 
-2. **No Command Substitution in Remediations**:
+2. **Piped `grep -q` under `pipefail` (`SC2337`)**:
+   Under `set -o pipefail`, `cmd | grep -q pattern` can trigger SIGPIPE on the producer and produce false failures; ShellCheck 0.12+ flags this as `SC2337`.
+   **Solution**: Use process substitution or a here-string:
+   ```bash
+   grep -q "pattern" < <(cmd)
+   grep -q "pattern" <<< "${var}"
+   ```
+
+3. **No Command Substitution in Remediations**:
    The `fix_cmd_is_safe` allowlist completely forbids `$`, backticks, and subshells.
    - **Invalid**: `"pacman -Rns $(pacman -Qdtq)"`
    - **Valid**: `"pacman -Qdtq | xargs -r sudo pacman -Rns --noconfirm"`
 
-3. **Dual-Bus Systemd Services**:
+4. **Dual-Bus Systemd Services**:
    Services like `pipewire`, `wireplumber`, and `dunst` run on the **user bus** (`systemctl --user`), not the system bus. Enabling user units requires an active user manager or `loginctl enable-linger <user>`.
 
-4. **Hard Dependency on `yq` (`kislyuk/yq`)**:
+5. **Hard Dependency on `yq` (`kislyuk/yq`)**:
    Ensure Arch's `yq` package (`pacman -S yq`, the `jq`-based YAML wrapper) is installed. Mike Farah's Go `yq` uses different filter syntax unless invoked with matching compatibility flags.
 
 ### Defect Backlog (`IMPROVEMENTS.md`) Quick Reference

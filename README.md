@@ -188,6 +188,24 @@ sudo pacman -S --needed git curl yq jq
 > aborts rather than proceeding on an empty configuration. If you see
 > `Required dependency 'yq' not found`, install it with the command above.
 
+Optional developer / lint tools (for `make lint` and local CI parity):
+
+| Package | Why |
+|---|---|
+| `shellcheck` | Static analysis (`shellcheck -S warning`; AUR alternative: `shellcheck-bin`) |
+| `python` | Runs `tests/lint_docs.sh` (Markdown links, fences, manual widths) |
+| `lua` | Syntax-checks `dotfiles/hypr/**/*.lua` via `luac -p` |
+| `fish` | Syntax-checks Fish scripts via `fish -n` |
+| `rofi`, `kitty` | Optional local validators (`rofi -dump-theme`, `kitty +runpy`) |
+
+```bash
+sudo pacman -S --needed shellcheck python lua fish
+# Or prebuilt ShellCheck binary (no Haskell deps):
+# yay -S --needed shellcheck-bin
+```
+
+Run `make prereq` to check required and optional dependencies on your machine.
+
 <p align="right">(<a href="#table-of-contents">back to top</a>)</p>
 
 ---

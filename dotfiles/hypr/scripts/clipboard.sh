@@ -18,7 +18,7 @@ fi
 
 # Standalone fallback if waybar script is unavailable
 CLIPSE_CMD="$(command -v clipse || echo "/usr/bin/clipse")"
-if hyprctl clients 2>/dev/null | grep -q "class: clipse"; then
+if grep -q "class: clipse" < <(hyprctl clients 2>/dev/null); then
     hyprctl dispatch focuswindow "class:clipse"
 else
     exec kitty --class clipse -e "$CLIPSE_CMD"

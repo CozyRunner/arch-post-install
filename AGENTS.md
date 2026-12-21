@@ -117,6 +117,13 @@ multi-line fields. Do not re-parse or re-delimit these by hand.
 branch reads *tee's* status, so a failed command looks like success. The Makefile targets source
 `core.sh` directly and do **not** set pipefail, so this silently inverts those decisions.
 
+**Avoid `cmd | grep -q` / `echo "${var}" | grep -q` under `pipefail` (`SC2337`).** ShellCheck 0.12+
+flags piped `grep -q/-m/-L` as a SIGPIPE race; use `grep -q ... < <(cmd)` or
+`grep -q ... <<< "${var}"` instead.
+
+**Isolate `base.yaml` tests with `CONFIG_DIR`, not `--config`.** In `lib/planner.sh`, `--config`
+only overrides `profile_config`; `plan_discover_system` always reads `${CONFIG_DIR}/base.yaml`.
+
 ## Desktop layer
 
 `dotfiles/hypr/` targets Hyprland 0.55+ and is **Lua, not conf**: `hyprland.lua` is the entrypoint,

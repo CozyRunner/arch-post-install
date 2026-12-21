@@ -113,7 +113,7 @@ case "${1:-status}" in
 
     --list)
         ensure_daemon
-        if command -v hyprctl &>/dev/null && hyprctl clients 2>/dev/null | grep -q "class: clipse"; then
+        if command -v hyprctl &>/dev/null && grep -q "class: clipse" < <(hyprctl clients 2>/dev/null); then
             hyprctl dispatch focuswindow "class:clipse"
         else
             kitty --class clipse -e "$CLIPSE_CMD" &

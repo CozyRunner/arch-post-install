@@ -23,7 +23,7 @@ set -e
 
 # 2. Check for ANSI escape sequences (e.g. \033[)
 TESTS_RUN=$((TESTS_RUN + 1))
-if echo "${json_out}" | grep -q $'\033\\['; then
+if grep -q $'\033\\[' <<< "${json_out}"; then
     echo "FAIL: JSON output contains ANSI color escape sequences!" >&2
 else
     TESTS_PASSED=$((TESTS_PASSED + 1))

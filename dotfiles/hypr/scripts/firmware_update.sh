@@ -51,7 +51,7 @@ else
   # Fallback: human-readable list
   sudo fwupdmgr get-updates --show-all | tee -a "$LOG"
   # crude check for presence of "No supported devices found" or "up to date"
-  if sudo fwupdmgr get-updates --show-all | grep -qiE 'No supported devices found|up to date'; then
+  if grep -qiE 'No supported devices found|up to date' < <(sudo fwupdmgr get-updates --show-all); then
     echo "$(timestamp) - No firmware updates available" | tee -a "$LOG"
     exit 0
   fi

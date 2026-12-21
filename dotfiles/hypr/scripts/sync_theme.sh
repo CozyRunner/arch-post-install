@@ -158,7 +158,7 @@ sync_swaync() {
         echo "  ✗ swaync-style.css — no matching file found"
     fi
     if pgrep -x swaync >/dev/null 2>&1; then
-        if pgrep -xa swaync 2>/dev/null | grep -q "swaync-style\.css"; then
+        if grep -q "swaync-style\.css" < <(pgrep -xa swaync 2>/dev/null); then
             swaync-client -rs 2>/dev/null || swaync-client -R 2>/dev/null || true
         else
             pkill -x swaync 2>/dev/null || true

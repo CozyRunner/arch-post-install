@@ -115,7 +115,7 @@ _render_drift_yaml() {
 }
 
 _render_drift_json() {
-    local profile_esc pkg esc i total
+    local profile_esc pkg esc i
     json_escape_var profile_esc "${PROFILE:-hyprland}"
 
     printf '{\n'

@@ -436,9 +436,12 @@ plan_discover_system() {
     target_hostname="$(yaml_value_get "${base_config}" "system.hostname")"
     if [[ -n "${target_hostname}" ]]; then
         local cur_hostname=""
-        [[ -f /etc/hostname ]] && cur_hostname="$(cat /etc/hostname 2>/dev/null | tr -d '[:space:]')"
+        [[ -f /etc/hostname ]] && cur_hostname="$(tr -d '[:space:]' < /etc/hostname 2>/dev/null || true)"
         if [[ -z "${cur_hostname}" ]] && command_exists hostnamectl; then
             cur_hostname="$(hostnamectl hostname 2>/dev/null || true)"
+        fi
+        if [[ -z "${cur_hostname}" ]] && command_exists hostname; then
+            cur_hostname="$(hostname 2>/dev/null || true)"
         fi
 
         if [[ "${cur_hostname}" == "${target_hostname}" ]]; then

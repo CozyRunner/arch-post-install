@@ -820,7 +820,7 @@ EOF
 # ── WonderWall AUR wallpaper manager integration ─────────────────────────────
 {
     # 1. wonderwall declared under packages.aur in config/hyprland.yaml
-    if yq -r '.packages.aur[]' "${ROOT_DIR}/config/hyprland.yaml" 2>/dev/null | grep -qx "wonderwall"; then
+    if grep -qx "wonderwall" < <(yq -r '.packages.aur[]' "${ROOT_DIR}/config/hyprland.yaml" 2>/dev/null); then
         ok
     else
         fail "wonderwall declared under packages.aur in config/hyprland.yaml"
@@ -1115,7 +1115,7 @@ EOF
     fi
 
     # 10. All light themes (Waybar, SwayNC, Rofi, Kitty, Alacritty) & Waybar tooltips meet WCAG AA (>= 4.5:1)
-    if ! grep -A3 '#custom-power:hover' "${ROOT_DIR}/dotfiles/waybar/style.css" | grep -q 'color:[[:space:]]*white;'; then
+    if ! grep -q 'color:[[:space:]]*white;' < <(grep -A3 '#custom-power:hover' "${ROOT_DIR}/dotfiles/waybar/style.css"); then
         ok
     else
         fail "waybar style.css #custom-power:hover avoids hardcoded white text on light themes"
@@ -1238,7 +1238,7 @@ PYEOF
     fi
 
     # 12. glow package, keybinding guide & user manuals integration
-    if yq -r '.packages.pacman[]' "${ROOT_DIR}/config/hyprland.yaml" | grep -qx "glow"; then
+    if grep -qx "glow" < <(yq -r '.packages.pacman[]' "${ROOT_DIR}/config/hyprland.yaml"); then
         ok
     else
         fail "config/hyprland.yaml declares glow under packages.pacman"
@@ -1590,8 +1590,8 @@ EOF
     wb_pro_cfg="${ROOT_DIR}/dotfiles/waybar/config.jsonc"
     if [[ -x "${wb_mode_script}" && -s "${wb_min_cfg}" && -s "${wb_min_css}" ]] && \
        jq -e '."modules-left" == ["custom/arch","hyprland/workspaces"] and ."modules-center" == ["clock"] and ."modules-right" == ["pulseaudio","network","battery","custom/notification","custom/power"] and .height == 40 and ."custom/arch"."on-click-right" == "~/.config/waybar/scripts/waybar_mode.sh toggle" and (.clock."on-click-right" == null)' "${wb_min_cfg}" >/dev/null 2>&1 && \
-       awk '/^  "custom\/arch": \{/,/^  \},?$/' "${wb_pro_cfg}" | grep -q 'waybar_mode\.sh toggle' && \
-       ! awk '/^  "clock": \{/,/^  \},?$/' "${wb_pro_cfg}" | grep -q 'waybar_mode\.sh' && \
+       grep -q 'waybar_mode\.sh toggle' < <(awk '/^  "custom\/arch": \{/,/^  \},?$/' "${wb_pro_cfg}") && \
+       ! grep -q 'waybar_mode\.sh' < <(awk '/^  "clock": \{/,/^  \},?$/' "${wb_pro_cfg}") && \
        grep -q 'Waybar Mode' "${ROOT_DIR}/dotfiles/hypr/scripts/floating_menu.sh" && \
        grep -q 'waybar_mode\.sh launch' "${ROOT_DIR}/dotfiles/hypr/config/autostart.lua"; then
         ok

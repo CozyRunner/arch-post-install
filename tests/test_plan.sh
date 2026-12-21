@@ -256,7 +256,8 @@ cur_tz=""
 [[ -L /etc/localtime ]] && cur_tz="$(readlink /etc/localtime 2>/dev/null | sed 's|.*/zoneinfo/||')"
 [[ -z "${cur_tz}" ]] && cur_tz="UTC"
 
-cat > "${TEMP_DIR}/fully_configured.yaml" << EOF
+mkdir -p "${TEMP_DIR}/full_cfg"
+cat > "${TEMP_DIR}/full_cfg/base.yaml" << EOF
 system:
   hostname: ${cur_host}
   timezone: ${cur_tz}
@@ -272,7 +273,7 @@ dotfiles: []
 EOF
 
 set +e
-full_cfg_json="$("${BIN}" plan --config "${TEMP_DIR}/fully_configured.yaml" --json 2>/dev/null)"
+full_cfg_json="$(CONFIG_DIR="${TEMP_DIR}/full_cfg" "${BIN}" plan --json 2>/dev/null)"
 set -e
 
 if command -v jq &>/dev/null; then
