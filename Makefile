@@ -81,7 +81,7 @@ prereq: ## Check for missing prerequisites
 	@echo "Checking required commands..."
 	@missing=0; \
 	for cmd in sudo pacman git curl yq jq; do \
-		if command -v $$cmd &>/dev/null; then \
+		if command -v $$cmd >/dev/null 2>&1; then \
 			echo "  [OK] $$cmd"; \
 		else \
 			echo "  [MISSING] $$cmd"; \
@@ -89,7 +89,7 @@ prereq: ## Check for missing prerequisites
 		fi \
 	done; \
 	for cmd in shellcheck luac; do \
-		if command -v $$cmd &>/dev/null; then \
+		if command -v $$cmd >/dev/null 2>&1; then \
 			echo "  [OK] $$cmd (lint)"; \
 		else \
 			echo "  [OPTIONAL] $$cmd (lint — install for static checks)"; \
@@ -126,7 +126,7 @@ fish: ## Setup Fish + Fisher
 
 lint: ## Run shellcheck, slot linter, docs linter, syntax, YAML, JSON, Lua, Fish, Rofi, and Kitty checks
 	@echo "Running shellcheck..."
-	@if command -v shellcheck &>/dev/null; then \
+	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck -S warning bin/arch-postinstall install.sh lib/*.sh modules/*.sh profiles/*.sh scripts/*.sh scripts/check/*.sh dotfiles/hypr/scripts/*.sh dotfiles/waybar/scripts/*.sh dotfiles/rofi/theme-toggle.sh dotfiles/yazi/preview.sh tests/*.sh || exit 1; \
 	else \
 		echo "shellcheck not installed. Install with: sudo pacman -S shellcheck"; \
@@ -141,19 +141,19 @@ lint: ## Run shellcheck, slot linter, docs linter, syntax, YAML, JSON, Lua, Fish
 	@for f in config/*.yaml; do yq '.' "$$f" >/dev/null || exit 1; done
 	@echo "Validating strict JSON configs..."
 	@for f in dotfiles/swaync/config.json dotfiles/clipse/config.json dotfiles/clipse/custom_theme.json dotfiles/hypr/menus/*.json dotfiles/ohmyposh/latte.omp.json dotfiles/ohmyposh/mocha.omp.json dotfiles/ohmyposh/palettes.json dotfiles/ohmyposh/theme.json dotfiles/waybar/config-minimal.jsonc; do jq empty "$$f" >/dev/null || exit 1; done
-	@if command -v luac &>/dev/null; then \
+	@if command -v luac >/dev/null 2>&1; then \
 		echo "Validating Lua configs..."; \
 		for f in dotfiles/hypr/*.lua dotfiles/hypr/config/*.lua dotfiles/hypr/config/keybinds/*.lua dotfiles/hypr/themes/presets/*.lua; do luac -p "$$f" || exit 1; done; \
 	fi
-	@if command -v fish &>/dev/null; then \
+	@if command -v fish >/dev/null 2>&1; then \
 		echo "Validating Fish scripts..."; \
 		for f in dotfiles/fish/*.fish dotfiles/fish/conf.d/*.fish dotfiles/fish/functions/*.fish dotfiles/fish/themes/*.fish dotfiles/ohmyposh/*.fish; do fish -n "$$f" || exit 1; done; \
 	fi
-	@if command -v rofi &>/dev/null; then \
+	@if command -v rofi >/dev/null 2>&1; then \
 		echo "Validating Rofi themes..."; \
 		for f in dotfiles/rofi/*.rasi; do err=$$(rofi -theme "$$f" -dump-theme 2>&1 >/dev/null || true); [ -z "$$err" ] || { echo "$$err"; exit 1; }; done; \
 	fi
-	@if command -v kitty &>/dev/null; then \
+	@if command -v kitty >/dev/null 2>&1; then \
 		echo "Validating Kitty config..."; \
 		kitty +runpy 'import sys; from kitty.config import load_config; errs = []; load_config("dotfiles/kitty/kitty.conf", accumulate_bad_lines=errs); errs and print("\n".join(str(e) for e in errs)); sys.exit(1 if errs else 0)'; \
 	fi
