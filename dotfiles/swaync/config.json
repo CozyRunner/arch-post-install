@@ -18,9 +18,11 @@
   "timeout": 8,
   "timeout-low": 4,
   "timeout-critical": 0,
+  "notification-grouping": true,
+  "relative-timestamps": true,
   "fit-to-screen": true,
   "control-center-width": 420,
-  "control-center-height": 650,
+  "control-center-height": 780,
   "notification-window-width": 400,
   "keyboard-shortcuts": true,
   "image-visibility": "when-available",
@@ -81,14 +83,14 @@
           "command": "kitty --class floating-term -e ~/.config/hypr/scripts/check_updates.sh"
         },
         {
-          "label": "󰚢 OCR Text",
+          "label": "󰍭 Mic Mute",
           "type": "normal",
-          "command": "~/.config/hypr/scripts/ocr_extract.sh menu"
+          "command": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
         },
         {
-          "label": "󰄀 Screenshot",
+          "label": "󰕮 Bar Mode",
           "type": "normal",
-          "command": "~/.config/hypr/scripts/screenshot.sh menu"
+          "command": "~/.config/waybar/scripts/waybar_mode.sh toggle"
         },
         {
           "label": " Settings",

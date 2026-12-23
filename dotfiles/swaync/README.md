@@ -65,8 +65,8 @@ The Control Panel integrates quick system actions and screen utilities directly 
 - **`󰋩 Wallpaper`**: Visual wallpaper selector with thumbnail grid
 - **`󰅍 Clipboard`**: Clipboard history manager (`clipse`)
 - **`󰚰 Updates`**: Interactive package update checker
-- **`󰚢 OCR Text`**: Interactive OCR text extraction selector menu (`ocr_extract.sh menu`)
-- **`󰄀 Screenshot`**: Interactive screenshot utility selector menu (`screenshot.sh menu`)
+- **`󰍭 Mic Mute`**: Instant microphone mute toggle (`wpctl`)
+- **`󰕮 Bar Mode`**: Toggle Waybar Pro ↔ Minimal mode (`waybar_mode.sh toggle`)
 - **` Settings`**: Control Center Quick Settings hub (`floating_menu.sh`)
 - **` Power`**: Power & session management dialog (`power_menu.sh`)
 

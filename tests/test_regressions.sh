@@ -809,11 +809,11 @@ EOF
         fail "keep_awake.sh parse_duration handles decimal 1.5h"
     fi
 
-    # 8. waybar config.jsonc network module sets interface to prevent multi-interface delta anomalies
-    if grep -q '"interface":' "${waybar_cfg}"; then
+    # 8. waybar config.jsonc network module tracks active route (Wi-Fi & Ethernet, no wl*-only lock)
+    if jq -e '.network.interface == null and (.network."format-wifi" != null) and (.network."format-ethernet" != null)' "${waybar_cfg}" >/dev/null 2>&1; then
         ok
     else
-        fail "waybar config.jsonc network module specifies interface"
+        fail "waybar config.jsonc network module supports both Wi-Fi and Ethernet"
     fi
 }
 
@@ -1619,6 +1619,26 @@ EOF
     )"
     assert_eq "pro|minimal|config-minimal.jsonc|pro|yes" "${wb_cycle}" \
         "waybar_mode.sh toggles pro <-> minimal and sync_theme appends style-minimal.css"
+
+    # 26. SwayNC & Waybar hardening: strict JSON, grouping, layer rules, dark theme tokens
+    sw_cfg="${ROOT_DIR}/dotfiles/swaync/config.json"
+    if jq -e '."notification-grouping" == true and ."relative-timestamps" == true and (."widget-config"."buttons-grid".actions | map(.label) | any(contains("Mic Mute")) and any(contains("Bar Mode")))' "${sw_cfg}" >/dev/null 2>&1 && \
+       jq -e '(."modules-right" | index("hyprland/language") != null) and .network.interface == null and ."custom/arch"."on-click-middle" != null and .pulseaudio."on-click-right" != null and ."custom/power"."on-click-right" != null' "${wb_pro_cfg}" >/dev/null 2>&1 && \
+       jq -e '.network.interface == null' "${wb_min_cfg}" >/dev/null 2>&1 && \
+       grep -q 'swaync-control-center.*ignore_alpha' "${ROOT_DIR}/dotfiles/hypr/config/looknfeel.lua" && \
+       ! grep -q 'swaync-control-center' "${ROOT_DIR}/dotfiles/hypr/themes/presets/glassmorphism-dark.lua" && \
+       ! grep -q 'swaync-control-center' "${ROOT_DIR}/dotfiles/hypr/themes/presets/glassmorphism-light.lua"; then
+        ok
+    else
+        fail "SwayNC grouping/grid, Waybar strict JSON/UX, and deduplicated ignore_alpha layer rules"
+    fi
+
+    wb_missing_tokens=""
+    for css_f in "${ROOT_DIR}/dotfiles/waybar/colors-"*.css; do
+        grep -q '@define-color border-glass' "${css_f}" || wb_missing_tokens+=" $(basename "${css_f}"):border-glass"
+        grep -q '@define-color border-glow' "${css_f}" || wb_missing_tokens+=" $(basename "${css_f}"):border-glow"
+    done
+    assert_eq "" "${wb_missing_tokens}" "All Waybar color palettes define border-glass and border-glow"
 }
 
 

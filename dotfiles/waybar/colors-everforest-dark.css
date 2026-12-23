@@ -3,6 +3,8 @@
 @define-color bg-module rgba(55, 65, 69, 0.9);
 @define-color bg-hover rgba(127, 187, 179, 0.14);
 @define-color bg-active rgba(131, 192, 146, 0.14);
+@define-color border-glass rgba(255, 255, 255, 0.10);
+@define-color border-glow rgba(127, 187, 179, 0.35);
 @define-color accent-blue #7fbbb3;
 @define-color accent-cyan #83c092;
 @define-color accent-purple #d699b6;

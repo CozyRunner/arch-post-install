@@ -48,7 +48,7 @@ Modular Waybar configuration for **Hyprland** with dynamic Light/Dark theming (8
 ### Pro Mode (`config.jsonc`)
 - **Left**: `custom/arch`, `hyprland/workspaces`, `hyprland/window`
 - **Center**: `clock`
-- **Right**: `group/audio`, `pulseaudio#microphone`, `bluetooth`, `network`, `cpu`, `temperature`, `memory`, `custom/clipboard`, `custom/language`, `custom/keep_awake`, `battery`, `custom/notification`, `custom/power`, `group/tray`
+- **Right**: `group/audio`, `pulseaudio#microphone`, `bluetooth`, `network`, `cpu`, `temperature`, `memory`, `custom/clipboard`, `hyprland/language`, `custom/keep_awake`, `battery`, `custom/notification`, `custom/power`, `group/tray`
 
 ### Minimal Mode (`config-minimal.jsonc`)
 - **Left**: `custom/arch` (lightweight icon, no update-polling `exec`), `hyprland/workspaces`
@@ -66,6 +66,7 @@ In **Pro Mode**, `custom/arch` runs `~/.config/waybar/scripts/updates.sh` every 
 - **Colors**: `@accent-blue` when up to date (`.updated`), orange/warning color when updates are pending.
 - **Click actions**:
   - **Left-click**: Open Rofi application launcher (`app_launcher.sh`).
+  - **Middle-click**: Open interactive update checker (`check_updates.sh`).
   - **Right-click**: Toggle **Pro ↔ Minimal** Waybar mode (`waybar_mode.sh toggle`).
 
 ---

@@ -18,7 +18,7 @@
     "temperature",
     "memory",
     "custom/clipboard",
-    "custom/language",
+    "hyprland/language",
     "custom/keep_awake",
     "battery",
     "custom/notification",
@@ -32,7 +32,8 @@
     "interval": 600,
     "tooltip": true,
     "on-click": "pkill rofi || ~/.config/hypr/scripts/app_launcher.sh",
-    "on-click-right": "~/.config/waybar/scripts/waybar_mode.sh toggle",
+    "on-click-middle": "kitty --class floating-term -e ~/.config/hypr/scripts/check_updates.sh",
+    "on-click-right": "~/.config/waybar/scripts/waybar_mode.sh toggle"
   },
   "hyprland/workspaces": {
     "sort-by-id": true,
@@ -46,83 +47,91 @@
       "urgent": ""
     },
     "persistent-workspaces": {
-      "*": 1,
-    },
+      "*": 1
+    }
   },
   "hyprland/window": {
     "format": " {title}",
     "max-length": 40,
-    "separate-outputs": true,
+    "separate-outputs": true
   },
   "group/audio": {
     "orientation": "horizontal",
     "drawer": {
-      "transition-duration": 500,
-      "transition-left-to-right": false,
+      "transition-duration": 220,
+      "transition-left-to-right": false
     },
-    "modules": ["pulseaudio", "pulseaudio/slider#audio"],
+    "modules": ["pulseaudio", "pulseaudio/slider#audio"]
   },
   "group/tray": {
     "orientation": "horizontal",
     "modules": ["custom/tray-toggler", "tray"],
     "drawer": {
-      "transition-duration": 500,
-      "transition-left-to-right": false,
-    },
+      "transition-duration": 220,
+      "transition-left-to-right": false
+    }
   },
   "custom/tray-toggler": {
     "format": "",
-    "tooltip": false,
+    "tooltip": false
   },
   "tray": {
     "icon-size": 18,
     "spacing": 10,
-    "show-passive-items": true,
+    "show-passive-items": true
   },
   "clock": {
     "format": "{:L%H:%M  %a, %b %d}",
     "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-    "on-click": "kitty --class medium-floating-term -e calcure",
+    "on-click": "kitty --class medium-floating-term -e calcure"
   },
   "cpu": {
     "format": " {usage}%",
     "on-click": "kitty --class medium-floating-term -e btop",
-    "tooltip": false,
+    "tooltip": true
   },
   "temperature": {
     "critical-threshold": 80,
     "format": "{icon}{temperatureC}°C",
     "format-icons": ["", "", "", "", ""],
+    "on-click": "kitty --class medium-floating-term -e btop"
   },
   "memory": {
+    "states": {
+      "warning": 75,
+      "critical": 90
+    },
     "format": " {used:0.1f}GB",
+    "tooltip-format": "{used:0.1f}GiB / {total:0.1f}GiB ({percentage}%)\nSwap: {swapUsed:0.1f}GiB / {swapTotal:0.1f}GiB",
+    "on-click": "kitty --class medium-floating-term -e btop"
   },
   "battery": {
     "states": {
       "warning": 30,
-      "critical": 15,
+      "critical": 15
     },
     "format": "{icon} {capacity}%",
     "format-charging": "󰂄 {capacity}%",
     "format-plugged": " {capacity}%",
     "format-alt": "{icon} {time}",
-    "format-icons": ["", "", "", "", ""],
+    "format-icons": ["", "", "", "", ""]
   },
   "network": {
-    "interface": "wl*",
     "format-wifi": " ({signalStrength}%) 󰁞 {bandwidthUpBits:i} 󰁆 {bandwidthDownBits:i}",
     "format-ethernet": " {ipaddr} 󰁞 {bandwidthUpBits:i} 󰁆 {bandwidthDownBits:i}",
     "on-click": "kitty --class medium-floating-term -e impala",
     "format-linked": " (No IP)",
     "format-disconnected": "⚠ Disconnected",
-    "tooltip-format": "{ifname} via {gwaddr} ",
-    "interval": 2,
+    "tooltip-format": "{ifname} via {gwaddr}",
+    "interval": 2
   },
   "pulseaudio": {
     "format": "<span font='14'>{icon}</span> {volume}%",
     "format-bluetooth": "<span font='14'>{icon} 󰂯</span> {volume}%",
     "format-bluetooth-muted": "<span font='14'>󰝟 {icon} 󰂯</span> {volume}%",
     "format-muted": "<span font='14'>󰝟</span> {volume}%",
+    "tooltip-format": "{desc} · {volume}%",
+    "scroll-step": 5,
     "format-icons": {
       "headphone": "󰋋",
       "hands-free": "󰋎",
@@ -130,14 +139,15 @@
       "phone": "",
       "portable": "",
       "car": "",
-      "default": ["󰕿", "󰖀", "󰕾"],
+      "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "on-click": "kitty --class floating-term -e wiremix",
+    "on-click": "kitty --class medium-floating-term -e wiremix",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
   "pulseaudio/slider#audio": {
     "min": 0,
     "max": 100,
-    "orientation": "horizontal",
+    "orientation": "horizontal"
   },
   "pulseaudio#microphone": {
     "format": "{format_source}",
@@ -146,7 +156,7 @@
     "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
     "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%+",
     "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 5%-",
-    "scroll-step": 5,
+    "scroll-step": 5
   },
   "bluetooth": {
     "format": "",
@@ -155,14 +165,12 @@
     "tooltip-format": "{controller_alias}\t{controller_address}",
     "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{device_enumerate}",
     "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
-    "on-click": "kitty --class medium-floating-term -e bluetui",
+    "on-click": "kitty --class medium-floating-term -e bluetui"
   },
-  "custom/language": {
-    "exec": "~/.config/waybar/scripts/kb_layout.sh",
-    "return-type": "json",
-    "interval": 1,
-    "on-click": "hyprctl switchxkblayout all next",
-    "format": "{}",
+  "hyprland/language": {
+    "format": " {short}",
+    "format-en": " EN",
+    "on-click": "hyprctl switchxkblayout all next"
   },
   "custom/keep_awake": {
     "format": "{}",
@@ -178,7 +186,7 @@
     "format": "{}",
     "exec": "~/.config/waybar/scripts/clipboard.sh --tooltip",
     "return-type": "json",
-    "interval": 3,
+    "interval": 10,
     "signal": 9,
     "on-click": "~/.config/waybar/scripts/clipboard.sh --list",
     "on-click-middle": "~/.config/waybar/scripts/clipboard.sh --menu",
@@ -186,7 +194,7 @@
     "tooltip": true
   },
   "custom/notification": {
-    "tooltip": false,
+    "tooltip": true,
     "format": "{icon}",
     "format-icons": {
       "notification": "󱅫",
@@ -199,15 +207,18 @@
       "dnd-inhibited-none": "󰂛"
     },
     "return-type": "json",
-    "exec-if": "which swaync-client",
+    "exec-if": "command -v swaync-client",
     "exec": "swaync-client -swb",
     "on-click": "swaync-client -t -sw",
+    "on-click-middle": "swaync-client -C -sw",
     "on-click-right": "swaync-client -d -sw",
     "escape": true
   },
   "custom/power": {
     "format": "",
     "on-click": "~/.config/waybar/scripts/power_menu.sh",
-    "tooltip": false
+    "on-click-right": "~/.config/hypr/scripts/session.sh lock",
+    "tooltip": true,
+    "tooltip-format": "Power Menu (left) · Lock (right)"
   }
 }

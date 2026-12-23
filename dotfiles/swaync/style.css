@@ -8,7 +8,13 @@
 * {
     font-family: "JetBrainsMono Nerd Font", "Symbols Nerd Font", sans-serif;
     font-size: 14px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button,
+switch,
+modelbutton,
+.close-button {
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 /* ── Control Center Panel ── */
@@ -54,6 +60,99 @@
         rgba(255, 255, 255, 0.04) 0%,
         transparent 50%
     );
+}
+
+.notification.critical {
+    border-color: @accent-red;
+    border-left: 3px solid @accent-red;
+}
+
+.notification.critical .summary {
+    color: @accent-red;
+}
+
+.notification.low {
+    border-color: @notif-border;
+}
+
+.notification.low .summary {
+    color: @text-muted;
+}
+
+.notification-default-action {
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.notification-default-action:hover {
+    background: @widget-hover-bg;
+}
+
+.notification-action {
+    background: @widget-bg;
+    color: @text-color;
+    border: 1px solid @notif-border;
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin: 4px 3px 0 3px;
+    font-size: 13px;
+}
+
+.notification-action:hover {
+    background: @widget-hover-bg;
+    border-color: @accent-blue;
+    color: @accent-blue;
+}
+
+.inline-reply {
+    margin-top: 6px;
+}
+
+.inline-reply-entry {
+    background: @card-bg;
+    color: @text-color;
+    border: 1px solid @notif-border;
+    border-radius: 10px;
+    padding: 6px 10px;
+}
+
+.inline-reply-button {
+    background: @widget-bg;
+    color: @accent-blue;
+    border: 1px solid @notif-border;
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin-left: 6px;
+    font-weight: 600;
+}
+
+.inline-reply-button:hover {
+    background: @widget-hover-bg;
+    border-color: @accent-blue;
+}
+
+.notification-group-headers {
+    color: @text-muted;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 4px 6px;
+}
+
+.notification-group-collapse-button,
+.notification-group-close-all-button {
+    background: @widget-bg;
+    color: @text-color;
+    border: 1px solid @notif-border;
+    border-radius: 8px;
+    padding: 2px 8px;
+    margin-left: 4px;
+}
+
+.notification-group-collapse-button:hover,
+.notification-group-close-all-button:hover {
+    background: @widget-hover-bg;
+    border-color: @accent-blue;
+    color: @accent-blue;
 }
 
 .notification-content {
@@ -105,11 +204,11 @@
 
 /* ── DND toggle ── */
 .widget-dnd {
-    margin: 8px 4px;
+    margin: 4px 4px;
     background: @card-bg;
     border: 1px solid @notif-border;
     border-radius: 12px;
-    padding: 6px 14px;
+    padding: 5px 12px;
 }
 
 .widget-dnd > label {
@@ -138,20 +237,40 @@
     background: @card-bg;
     border: 1px solid @notif-border;
     border-radius: 14px;
-    padding: 14px;
-    margin: 8px 4px;
+    padding: 10px 12px;
+    margin: 4px 4px;
 }
 
-.widget-mpris-player { padding: 4px; }
+.widget-mpris-player { padding: 2px; }
+
+.widget-mpris-album-art {
+    border-radius: 10px;
+    box-shadow: 0 2px 8px @shadow-color;
+}
+
+.widget-mpris > box > button {
+    background: @widget-bg;
+    color: @text-color;
+    border: 1px solid @notif-border;
+    border-radius: 10px;
+    padding: 4px 8px;
+    margin: 2px;
+}
+
+.widget-mpris > box > button:hover {
+    background: @widget-hover-bg;
+    border-color: @accent-blue;
+    color: @accent-blue;
+}
 
 .widget-mpris-title {
     font-weight: bold;
-    font-size: 15px;
+    font-size: 14px;
     color: @accent-cyan;
 }
 
 .widget-mpris-subtitle {
-    font-size: 13px;
+    font-size: 12px;
     color: @text-muted;
 }
 
@@ -161,8 +280,8 @@
     background: @card-bg;
     border: 1px solid @notif-border;
     border-radius: 12px;
-    padding: 10px 14px;
-    margin: 6px 4px;
+    padding: 7px 12px;
+    margin: 4px 4px;
 }
 
 .widget-volume > label,
@@ -219,9 +338,9 @@ scale highlight {
     border: 1px solid @notif-border;
     border-radius: 12px;
     color: @text-color;
-    padding: 8px 10px;
-    margin: 4px;
-    min-width: 165px;
+    padding: 7px 10px;
+    margin: 3px;
+    min-width: 140px;
     font-size: 13px;
 }
 

@@ -53,6 +53,7 @@ ensure_daemon() {
 case "${1:-status}" in
     --tooltip|status)
         _mode="$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_mode" 2>/dev/null || echo "dark")"
+        _scheme="$(cat "${XDG_CACHE_HOME:-$HOME/.cache}/theme_scheme" 2>/dev/null || echo "glassmorphism")"
         if [[ "${_mode}" == "light" ]]; then
             _c_accent="#4338ca"
             _c_muted="#475569"
@@ -61,6 +62,17 @@ case "${1:-status}" in
             _c_accent="#818cf8"
             _c_muted="#94a3b8"
             _c_err="#f87171"
+        fi
+        _palettes="${CONFIG_DIR}/ohmyposh/palettes.json"
+        [[ -f "$_palettes" ]] || _palettes="$(cd "$SCRIPT_DIR/../../ohmyposh" 2>/dev/null && pwd || true)/palettes.json"
+        if [[ -f "$_palettes" ]] && command -v jq &>/dev/null; then
+            _p_key="${_scheme}-${_mode}"
+            _p_accent="$(jq -r --arg k "$_p_key" '.[$k].blue // empty' "$_palettes" 2>/dev/null || true)"
+            _p_muted="$(jq -r --arg k "$_p_key" '.[$k].subtext0 // empty' "$_palettes" 2>/dev/null || true)"
+            _p_err="$(jq -r --arg k "$_p_key" '.[$k].red // empty' "$_palettes" 2>/dev/null || true)"
+            [[ -n "$_p_accent" ]] && _c_accent="$_p_accent"
+            [[ -n "$_p_muted" ]] && _c_muted="$_p_muted"
+            [[ -n "$_p_err" ]] && _c_err="$_p_err"
         fi
 
         if ! command -v "$CLIPSE_CMD" &>/dev/null && [[ ! -x "$CLIPSE_CMD" ]]; then
@@ -72,8 +84,6 @@ case "${1:-status}" in
                 '{text: $text, alt: $alt, tooltip: $tooltip, class: $class}'
             exit 0
         fi
-
-        ensure_daemon
 
         count=0
         if [[ -f "$HISTORY_FILE" ]]; then

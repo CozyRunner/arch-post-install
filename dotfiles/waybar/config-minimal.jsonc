@@ -62,7 +62,6 @@
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
   "network": {
-    "interface": "wl*",
     "format-wifi": "",
     "format-ethernet": "",
     "format-linked": "",
@@ -98,9 +97,10 @@
       "dnd-inhibited-none": "󰂛"
     },
     "return-type": "json",
-    "exec-if": "which swaync-client",
+    "exec-if": "command -v swaync-client",
     "exec": "swaync-client -swb",
     "on-click": "swaync-client -t -sw",
+    "on-click-middle": "swaync-client -C -sw",
     "on-click-right": "swaync-client -d -sw",
     "escape": true
   },

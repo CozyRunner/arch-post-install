@@ -101,8 +101,8 @@ hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "a
 hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
 
 -- Layer Rules — blur all UI surfaces for cohesive glassmorphism
-hl.layer_rule({ match = { namespace = "swaync-control-center" },      blur = true })
-hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true })
+hl.layer_rule({ match = { namespace = "swaync-control-center" },      blur = true, ignore_alpha = 0.5 })
+hl.layer_rule({ match = { namespace = "swaync-notification-window" }, blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ match = { namespace = "waybar" },                     blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ match = { namespace = "rofi" },                       blur = true, ignore_alpha = 0.5 })
 hl.layer_rule({ match = { namespace = "hyprlock" },                   blur = true })

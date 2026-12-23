@@ -11,7 +11,18 @@
     font-family: "JetBrainsMono Nerd Font", "Symbols Nerd Font", sans-serif;
     font-size: 14px;
     min-height: 0;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#workspaces button,
+#custom-arch,
+#clock,
+#bluetooth,
+#custom-tray-toggler,
+#custom-keep_awake,
+#custom-clipboard,
+#custom-notification,
+#custom-power {
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* ── Root Window ────────────────────────────────────────────── */
@@ -30,10 +41,10 @@ window#waybar {
 .modules-right {
     background-color: @bg-bar;
     /* Top highlight line — the key glassmorphism detail */
-    border-top:    1px solid rgba(255, 255, 255, 0.18);
-    border-left:   1px solid rgba(255, 255, 255, 0.10);
-    border-right:  1px solid rgba(255, 255, 255, 0.06);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    border-top:    1px solid @border-glass;
+    border-left:   1px solid @border-glass;
+    border-right:  1px solid @border-glass;
+    border-bottom: 1px solid @border-glass;
     border-radius: 16px;
     /* Floating gap — shows wallpaper above and between pills */
     padding: 2px 10px;
@@ -76,12 +87,12 @@ window#waybar {
 #custom-arch:hover {
     color: @accent-cyan;
     background: @bg-hover;
-    box-shadow: 0 0 12px rgba(103, 232, 249, 0.25);
+    box-shadow: 0 0 12px @border-glow;
 }
 
 #custom-arch.pending {
     color: @accent-orange;
-    background: rgba(251, 146, 60, 0.10);
+    background: @bg-hover;
 }
 
 #custom-arch.updated {
@@ -103,9 +114,8 @@ window#waybar {
     border-radius: 9px;
     /* Glow effect for active workspace — signature glass detail */
     box-shadow:
-        0 0 10px rgba(129, 140, 248, 0.30),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        inset 0 -1px 0 rgba(129, 140, 248, 0.15);
+        0 0 10px @border-glow,
+        inset 0 1px 0 @border-glass;
     font-weight: 900;
 }
 
@@ -123,7 +133,7 @@ window#waybar {
 #workspaces button:hover {
     background: @bg-hover;
     color: @foreground;
-    box-shadow: 0 0 8px rgba(129, 140, 248, 0.15);
+    box-shadow: 0 0 8px @border-glow;
 }
 
 /* ── Window Title ───────────────────────────────────────────── */
@@ -171,7 +181,7 @@ window#waybar {
     min-height: 8px;
     border-radius: 4px;
     background-color: @accent-blue;
-    box-shadow: 0 0 6px rgba(129, 140, 248, 0.4);
+    box-shadow: 0 0 6px @border-glow;
 }
 
 #pulseaudio-slider.microphone highlight {
@@ -220,6 +230,14 @@ window#waybar {
     color: @accent-purple;
 }
 
+#memory.warning {
+    color: @accent-orange;
+}
+
+#memory.critical {
+    color: @accent-red;
+}
+
 #battery {
     color: @accent-green;
 }
@@ -260,7 +278,7 @@ window#waybar {
 }
 
 /* ── Utility Modules ────────────────────────────────────────── */
-#custom-language {
+#language {
     color: @accent-green;
     padding: 0 10px;
     margin: 2px 0;
@@ -310,7 +328,6 @@ window#waybar {
 
 #custom-notification.notification {
     color: @accent-orange;
-    /* GTK CSS does not support @keyframes; use a transition instead */
     transition: color 0.3s ease;
 }
 
@@ -336,10 +353,7 @@ window#waybar {
 tooltip {
     background: @base;
     border-radius: 12px;
-    border-top:    1px solid rgba(255, 255, 255, 0.15);
-    border-left:   1px solid rgba(255, 255, 255, 0.10);
-    border-right:  1px solid rgba(0, 0, 0, 0.10);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid @border-glass;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.40);
 }
 
