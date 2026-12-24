@@ -1622,7 +1622,7 @@ EOF
 
     # 26. SwayNC & Waybar hardening: strict JSON, grouping, layer rules, dark theme tokens
     sw_cfg="${ROOT_DIR}/dotfiles/swaync/config.json"
-    if jq -e '."notification-grouping" == true and ."relative-timestamps" == true and (."widget-config"."buttons-grid".actions | map(.label) | any(contains("Mic Mute")) and any(contains("Bar Mode")))' "${sw_cfg}" >/dev/null 2>&1 && \
+    if jq -e '."notification-grouping" == true and ."relative-timestamps" == true and (."widget-config"."buttons-grid".actions | map(.label) | any(contains("Mute Mic")) and any(contains("Bar Mode")))' "${sw_cfg}" >/dev/null 2>&1 && \
        jq -e '(."modules-right" | index("hyprland/language") != null) and .network.interface == null and ."custom/arch"."on-click-middle" != null and .pulseaudio."on-click-right" != null and ."custom/power"."on-click-right" != null' "${wb_pro_cfg}" >/dev/null 2>&1 && \
        jq -e '.network.interface == null' "${wb_min_cfg}" >/dev/null 2>&1 && \
        grep -q 'swaync-control-center.*ignore_alpha' "${ROOT_DIR}/dotfiles/hypr/config/looknfeel.lua" && \
@@ -1639,6 +1639,39 @@ EOF
         grep -q '@define-color border-glow' "${css_f}" || wb_missing_tokens+=" $(basename "${css_f}"):border-glow"
     done
     assert_eq "" "${wb_missing_tokens}" "All Waybar color palettes define border-glass and border-glow"
+
+    # 27. Dynamic Waybar Bluetooth states & dynamic SwayNC Mic Mute toggle
+    if jq -e '.bluetooth."format-on" != null and .bluetooth."format-off" != null and .bluetooth."format-disabled" != null and .bluetooth."format-connected" != null and .bluetooth."format-connected-battery" != null and .bluetooth."on-click-right" != null' "${wb_pro_cfg}" >/dev/null 2>&1 && \
+       grep -q '#bluetooth\.connected' "${ROOT_DIR}/dotfiles/waybar/style.css" && \
+       grep -q '#bluetooth\.disabled' "${ROOT_DIR}/dotfiles/waybar/style.css" && \
+       jq -e '."widget-config"."buttons-grid".actions[] | select(.label | contains("Mute Mic")) | (.type == "toggle" and (."update-command" | length > 0))' "${sw_cfg}" >/dev/null 2>&1 && \
+       grep -q 'button\.toggle:checked' "${ROOT_DIR}/dotfiles/swaync/style.css"; then
+        ok
+    else
+        fail "Waybar Bluetooth dynamic states/CSS and SwayNC Mic Mute toggle/active styling configured"
+    fi
+
+    # 28. sync_theme.sh syncs GTK3 & GTK4/Libadwaita colors and settings.ini from palettes.json
+    gtk_cache_root="${TMP_DIR}/gtk_cache"
+    gtk_cfg_root="${TMP_DIR}/gtk_cfg"
+    gtk_theme_cache="${TMP_DIR}/gtk_theme_cache"
+    mkdir -p "${gtk_cache_root}" "${gtk_cfg_root}/gtk-3.0" "${gtk_cfg_root}/gtk-4.0" "${gtk_theme_cache}"
+    printf 'gruvbox\n' > "${gtk_cache_root}/theme_scheme"
+    printf 'dark\n' > "${gtk_cache_root}/theme_mode"
+    printf '[Settings]\ngtk-font-name=TestFont 11\ngtk-theme-name=old\n' > "${gtk_cfg_root}/gtk-3.0/settings.ini"
+    XDG_CACHE_HOME="${gtk_cache_root}" XDG_CONFIG_HOME="${gtk_cfg_root}" THEME_CACHE_DIR="${gtk_theme_cache}" \
+        bash "${ROOT_DIR}/dotfiles/hypr/scripts/sync_theme.sh" --component gtk >/dev/null 2>&1 || true
+    gruv_gtk_bg="$(jq -r '."gruvbox-dark".base' "${ROOT_DIR}/dotfiles/ohmyposh/palettes.json")"
+    if grep -q "window_bg_color ${gruv_gtk_bg}" "${gtk_cfg_root}/gtk-4.0/gtk.css" && \
+       grep -q "theme_bg_color ${gruv_gtk_bg}" "${gtk_cfg_root}/gtk-3.0/gtk.css" && \
+       grep -q '^gtk-font-name=TestFont 11$' "${gtk_cfg_root}/gtk-3.0/settings.ini" && \
+       grep -q '^gtk-application-prefer-dark-theme=1$' "${gtk_cfg_root}/gtk-3.0/settings.ini" && \
+       grep -q '^gtk-application-prefer-dark-theme=1$' "${gtk_cfg_root}/gtk-4.0/settings.ini" && \
+       jq -e '."default-dark" != null and ."default-light" != null' "${ROOT_DIR}/dotfiles/ohmyposh/palettes.json" >/dev/null 2>&1; then
+        ok
+    else
+        fail "sync_theme.sh syncs GTK3/GTK4 CSS and preserves settings.ini keys from palettes.json"
+    fi
 }
 
 

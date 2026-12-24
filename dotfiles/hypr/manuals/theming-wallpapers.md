@@ -41,6 +41,7 @@ Theme switching writes generated runtime artifacts outside `dotfiles/` into **`~
 - `~/.cache/arch-theme/hyprlock-colors.conf` — Lock screen palette
 - `~/.cache/arch-theme/ohmyposh.omp.json` — Oh My Posh (`theme.json` or `latte.omp.json`)
 - `~/.cache/arch-theme/fish-theme.fish` — Fish syntax/command palette (`sync_fish` also refreshes universal `fish_color_*`)
+- `~/.cache/arch-theme/gtk-3.0.css` & `gtk-4.0.css` — GTK3 & GTK4/Libadwaita palettes synced to `~/.config/gtk-{3,4}.0/{gtk.css,settings.ini}`
 
 ---
 

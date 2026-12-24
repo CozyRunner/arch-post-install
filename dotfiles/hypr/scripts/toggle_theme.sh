@@ -67,9 +67,18 @@ if [[ -z "$TARGET_ICON_THEME" ]]; then
     fi
 fi
 
+TARGET_GTK_THEME="$("$SCRIPT_DIR/sync_theme.sh" --gtk-theme "$TARGET_MODE" 2>/dev/null || echo "")"
+if [[ -z "$TARGET_GTK_THEME" ]]; then
+    if [[ "$TARGET_MODE" == "light" ]]; then
+        TARGET_GTK_THEME="Adwaita"
+    else
+        TARGET_GTK_THEME="Adwaita-dark"
+    fi
+fi
+
 if [[ "$TARGET_MODE" == "light" ]]; then
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme "${TARGET_GTK_THEME}" 2>/dev/null || true
     if [[ -d "/usr/share/icons/${TARGET_ICON_THEME}" || -d "$HOME/.local/share/icons/${TARGET_ICON_THEME}" ]]; then
         gsettings set org.gnome.desktop.interface icon-theme "${TARGET_ICON_THEME}" 2>/dev/null || true
     fi
@@ -90,7 +99,7 @@ if [[ "$TARGET_MODE" == "light" ]]; then
     notify_theme "🌅 Theme Activated" "Scheme: ${SCHEME^} · Light Mode" "weather-clear-symbolic"
 else
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme "${TARGET_GTK_THEME}" 2>/dev/null || true
     if [[ -d "/usr/share/icons/${TARGET_ICON_THEME}" || -d "$HOME/.local/share/icons/${TARGET_ICON_THEME}" ]]; then
         gsettings set org.gnome.desktop.interface icon-theme "${TARGET_ICON_THEME}" 2>/dev/null || true
     fi

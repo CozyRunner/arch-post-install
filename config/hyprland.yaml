@@ -99,6 +99,7 @@ packages:
     - dust
 
     # Theming
+    - adw-gtk-theme
     - qt5ct
     - kvantum
     - papirus-icon-theme

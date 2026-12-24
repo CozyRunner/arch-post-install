@@ -209,6 +209,25 @@ window#waybar {
     color: @accent-blue;
 }
 
+#bluetooth.disabled,
+#bluetooth.off {
+    color: @foreground-dim;
+}
+
+#bluetooth.on {
+    color: @accent-blue;
+}
+
+#bluetooth.connected {
+    color: @accent-cyan;
+    background: @bg-active;
+}
+
+#bluetooth.discoverable,
+#bluetooth.pairable {
+    color: @accent-orange;
+}
+
 #bluetooth:hover {
     color: @accent-cyan;
     background: @bg-hover;

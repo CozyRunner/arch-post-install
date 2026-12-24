@@ -351,6 +351,20 @@ scale highlight {
     box-shadow: 0 0 8px @border-top-glow;
 }
 
+.widget-buttons-grid flowboxchild > button.toggle:checked,
+.widget-buttons-grid > flowbox > flowboxchild > button.active {
+    background: @red-subtle-bg;
+    border-color: @accent-red;
+    color: @accent-red;
+    font-weight: 700;
+}
+
+.widget-buttons-grid flowboxchild > button.toggle:checked:hover,
+.widget-buttons-grid > flowbox > flowboxchild > button.active:hover {
+    background: @red-subtle-border;
+    border-color: @accent-red;
+}
+
 /* ── Tab format Menubar (Screen & Recording Tools) ── */
 .widget-menubar {
     margin: 4px;
