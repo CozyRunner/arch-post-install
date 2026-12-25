@@ -12,8 +12,8 @@ hl.config({
         border_size = 2,
         col = {
             -- Periwinkle → soft pink gradient for elegant light mode glass
-            active_border   = { colors = { "rgba(6366f1ff)", "rgba(f472b6ff)" }, angle = 135 },
-            inactive_border = "rgba(d1d5db88)",
+            active_border   = { colors = { "rgba(06b6d4ff)", "rgba(ec4899ff)" }, angle = 135 },
+            inactive_border = "rgba(cbd5e1aa)",
         },
         resize_on_border = true,
         layout = "dwindle",

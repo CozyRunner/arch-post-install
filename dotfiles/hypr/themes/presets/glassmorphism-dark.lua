@@ -12,8 +12,8 @@ hl.config({
         border_size = 2,
         col = {
             -- Indigo → cyan gradient: premium glassmorphism look
-            active_border   = { colors = { "rgba(818cf8ff)", "rgba(67e8f9ff)" }, angle = 135 },
-            inactive_border = "rgba(1e1e3a66)",
+            active_border   = { colors = { "rgba(00f5d4ff)", "rgba(818cf8ff)" }, angle = 135 },
+            inactive_border = "rgba(1e1e3a88)",
         },
         resize_on_border = true,
         layout = "dwindle",

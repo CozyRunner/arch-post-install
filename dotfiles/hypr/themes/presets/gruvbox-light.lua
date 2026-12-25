@@ -5,7 +5,7 @@ hl.config({
         gaps_out = 10,
         border_size = 2,
         col = {
-            active_border   = { colors = { "rgba(b57614ff)", "rgba(af3a03ff)" }, angle = 45 },
+            active_border   = { colors = { "rgba(9d0006ff)", "rgba(b57614ff)" }, angle = 15 },
             inactive_border = "rgba(d5c4a1aa)",
         },
         resize_on_border = true,

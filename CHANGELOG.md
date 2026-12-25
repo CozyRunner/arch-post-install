@@ -8,17 +8,27 @@ Older entries use date-based headings prior to semantic release tagging; CLI ver
 ## [Unreleased]
 
 ### Added
+- `dotfiles/hypr/scripts/sync_theme.sh`, `dotfiles/ohmyposh/palettes.json`, `config/hyprland.yaml`, `tests/test_regressions.sh`:
+  - Added **GTK3 & GTK4/Libadwaita theme synchronization** (`sync_gtk`, `resolve_gtk_theme`, `_set_ini_key`, `--component gtk`/`--gtk`/`--gtk-theme`), `default-dark` & `default-light` palettes in `palettes.json`, and `adw-gtk-theme` in `config/hyprland.yaml` so `~/.config/gtk-{3,4}.0/{gtk.css,settings.ini}` and `gsettings` stay aligned with the active scheme and mode.
 - `dotfiles/waybar/config-minimal.jsonc`, `dotfiles/waybar/style-minimal.css`, `dotfiles/waybar/scripts/waybar_mode.sh`:
   - Added Waybar **Minimal Mode** (40px slim bar with Arch icon, workspaces, compact `HH:MM` clock, audio/network/battery icons, notification bell, and power button) alongside full **Pro Mode** (`config.jsonc`, 52px), persisted via `~/.cache/waybar_mode` with CLI/Rofi selector (`waybar_mode.sh [minimal|pro|toggle|menu|status|config-path|launch]`).
 - `tests/test_regressions.sh`:
-  - Added regression assertions verifying `config-minimal.jsonc` schema, Arch icon right-click mode toggles (removed from clock), Appearance menu toggle, `autostart.lua` launch hook, `waybar_mode.sh` toggling, and minimal CSS appending inside `sync_theme.sh`.
+  - Added regression assertions covering Waybar Pro/Minimal configs, Arch icon right-click toggles, Appearance menu toggle, `autostart.lua` launch hook, `sync_theme.sh` minimal CSS & GTK3/GTK4 sync, SwayNC grouping/grid/`Mute Mic` toggle (`button.toggle:checked`), Waybar dynamic Bluetooth states & `border-glass`/`border-glow` token parity, and unique `active_border` gradients across all 16 Hyprland presets.
 - `SECURITY.md`, `docs/archive/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`, `tests/lint_docs.sh`:
   - Added security reporting policy, legacy archive disclaimer, pull-request checklist template, weekly GitHub Actions Dependabot updates, and shared Markdown hygiene linter (`lint_docs.sh`).
 
 ### Changed
+- `dotfiles/hypr/themes/presets/*.lua`, `dotfiles/hypr/theme.lua`:
+  - Gave all 16 Hyprland theme presets (8 schemes × light/dark) distinct `active_border` color pairs, gradient angles (`0°`–`135°`), and `inactive_border` colors so no two themes share similar borders (removed `default`/`catppuccin` duplication).
+- `dotfiles/waybar/{config.jsonc,config-minimal.jsonc,style.css}`, `dotfiles/swaync/{config.json,style.css,README.md}`:
+  - Added dynamic Waybar Bluetooth state formats (`on`, `off`, `disabled`, `connected`, `connected-battery`, `no-controller`), tooltips, CSS state colors, and right-click power toggle (`bluetoothctl` + `rfkill unblock`).
+  - Converted SwayNC mic button to a live-synced toggle (`󰍭 Mute Mic`) with POSIX `sh -c`, `update-command`, and `button.toggle:checked` / `button.active` red styling.
+  - Removed inline internet speed meter from Waybar Pro Mode (`format-wifi`, `format-ethernet`) and moved `󰁞 {bandwidthUpBits:i}  󰁆 {bandwidthDownBits:i}` into hover tooltips for both Pro and Minimal modes.
+- `dotfiles/hypr/scripts/toggle_theme.sh`, `dotfiles/hypr/manuals/theming-wallpapers.md`:
+  - Wired `toggle_theme.sh` to `sync_theme.sh --gtk-theme` (replacing hardcoded `adw-gtk3`/`adw-gtk3-dark`) and documented out-of-tree `gtk-3.0.css` / `gtk-4.0.css` caching.
 - `dotfiles/swaync/{config.json,style.css}`, `dotfiles/waybar/{config.jsonc,config-minimal.jsonc,style.css,colors-*.css,scripts/clipboard.sh}`, `dotfiles/hypr/config/{autostart,looknfeel}.lua`, `dotfiles/hypr/themes/presets/glassmorphism-{dark,light}.lua`, `Makefile`:
   - **Startup & layer rules:** Consolidated duplicate `sync_theme.sh --init` calls in `autostart.lua` into a single cold-start chain; added `ignore_alpha = 0.5` to SwayNC layer rules in `looknfeel.lua` and removed duplicates from `glassmorphism-{dark,light}.lua`.
-  - **SwayNC UX & styling:** Enabled `notification-grouping` and `relative-timestamps`, increased `control-center-height` (`650` → `780`), replaced duplicate `OCR`/`Screenshot` buttons in `buttons-grid` with `Mic Mute` and `Bar Mode`, scoped CSS transitions, fixed button `min-width` overflow (`165px` → `140px`), and styled urgency (`.critical`/`.low`), actions, inline replies, groups, and MPRIS album art/buttons.
+  - **SwayNC UX & styling:** Enabled `notification-grouping` and `relative-timestamps`, increased `control-center-height` (`650` → `780`), replaced duplicate `OCR`/`Screenshot` buttons in `buttons-grid` with `Mute Mic` and `Bar Mode`, scoped CSS transitions, fixed button `min-width` overflow (`165px` → `140px`), and styled urgency (`.critical`/`.low`), actions, inline replies, groups, and MPRIS album art/buttons.
   - **Waybar performance, strict JSON & theme parity:** Converted `config.jsonc` to strict JSON (validated by `jq empty` in `make lint`), removed `"interface": "wl*"` in both configs for Wi-Fi + Ethernet support, replaced 1s `custom/language` polling with event-driven `hyprland/language`, stopped `clipboard.sh --tooltip` from calling `ensure_daemon()` and derived accent colors from `palettes.json`, raised clipboard interval (`3s` → `10s`), added middle-click updates/notification clear and right-click mute/lock, enabled `cpu`/`memory`/`temperature` tooltips & `btop` clicks, tightened drawer transitions (`500ms` → `220ms`), backfilled `border-glass`/`border-glow` across all dark palettes, and replaced hardcoded `rgba(...)` borders/glows in `style.css`.
 - `.github/workflows/lint.yml`, `Makefile`:
   - Hardened CI with least-privilege `permissions: contents: read`, `concurrency` cancellation, `workflow_dispatch`, and `timeout-minutes`; replaced unpinned `ludeeus/action-shellcheck@master` with direct `shellcheck` via unified `make lint` (covering `dotfiles/rofi/theme-toggle.sh`, `dotfiles/yazi/preview.sh`, `bash -n`, `lint_check_slots.sh`, `lint_docs.sh`, `yq`, `jq`, `luac -p`, and `fish -n`); added `yq` compatibility check and dedicated Documentation Hygiene job.
@@ -26,7 +36,14 @@ Older entries use date-based headings prior to semantic release tagging; CLI ver
 - `dotfiles/waybar/config.jsonc`, `dotfiles/hypr/scripts/floating_menu.sh`, `dotfiles/hypr/scripts/sync_theme.sh`, `dotfiles/hypr/config/autostart.lua`, `dotfiles/waybar/README.md`, `dotfiles/hypr/manuals/user-manual.md`, `Makefile`:
   - Moved Waybar mode toggle to right-click on the Arch Linux icon (`custom/arch`) in both Waybar configs (removed from `clock`), added dynamic **Waybar Mode** toggle inside Control Center *Appearance & Theming*, updated `sync_waybar()` to preserve active mode config and append `style-minimal.css` across all 14 themes, switched autostart launch to `waybar_mode.sh launch`, validated `config-minimal.jsonc` in `make lint`, and updated documentation.
 - Documentation quality overhaul across `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `IMPROVEMENTS.md`, `docs/KNOWLEDGE_BASE.md`, `docs/check-framework.md`, `docs/roadmap.md`, `dotfiles/{hypr,waybar,swaync,nvim}/README.md`, and `dotfiles/hypr/manuals/*`:
-  - Aligned docs with `lib/yaml.sh`, `lib/drift.sh`, pure-bash `render_json()` schema, 48-entry `FIX_CMD_ALLOWED_CMDS`, out-of-tree `~/.cache/arch-theme/` caching, Lua-only Hyprland configs, Waybar Pro/Minimal modes, and Contributor Covenant v2.1; trimmed `dotfiles/hypr/README.md` into an index linking to `manuals/`; tagged bare code fences and tightened `glow -w 100` manual tables.
+  - Aligned docs with `lib/yaml.sh`, `lib/drift.sh`, pure-bash `render_json()` schema, 48-entry `FIX_CMD_ALLOWED_CMDS`, out-of-tree `~/.cache/arch-theme/` caching, Lua-only Hyprland configs, Waybar Pro/Minimal modes, Contributor Covenant v2.1, ShellCheck/lint setup, `SC2337`, and `CONFIG_DIR` test isolation; trimmed `dotfiles/hypr/README.md` into an index linking to `manuals/`; tagged bare code fences and tightened `glow -w 100` manual tables.
+
+### Fixed
+- `Makefile`: Replaced bash-only `&>/dev/null` redirections with POSIX `>/dev/null 2>&1` across `prereq` and `lint` so Ubuntu `/bin/sh` (`dash`) does not execute optional missing validators like `rofi`.
+- `lib/drift.sh`, `dotfiles/hypr/scripts/{clipboard,firmware_update,floating_menu,manuals,spm,sync_theme,tui_app}.sh`, `dotfiles/waybar/scripts/{clipboard,waybar_mode}.sh`, `tests/{test_cli,test_json,test_regressions}.sh`:
+  - Resolved ShellCheck 0.11.0 warnings (`SC2034` unused `total`/`TERM_APP`, `SC2010`/`SC2155` Wayland socket lookup, `SC2154` `var_esc`) and 16 ShellCheck 0.12.0 `SC2337` warnings (replaced piped `grep -q` with `< <(cmd)` / `<<< "${var}"`).
+- `lib/planner.sh`, `tests/test_plan.sh`, `tests/test_regressions.sh`:
+  - Added `hostname` fallback and `tr < /etc/hostname` in `lib/planner.sh`, isolated `base.yaml` via `CONFIG_DIR` in `tests/test_plan.sh`, and mocked `pacman` in the Flatpak regression check for non-Arch CI runners.
 
 ## [2026-12-20]
 

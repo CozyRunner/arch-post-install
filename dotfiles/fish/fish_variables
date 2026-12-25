@@ -5,13 +5,13 @@ SETUVAR fish_color_autosuggestion:\x238b9199
 SETUVAR fish_color_cancel:\x23ff6b6b
 SETUVAR fish_color_command:\x2371f79f
 SETUVAR fish_color_comment:\x238b9199
-SETUVAR fish_color_cwd:fde68a
+SETUVAR fish_color_cwd:e0af68
 SETUVAR fish_color_end:\x238b9199
 SETUVAR fish_color_error:\x23ff6b6b
 SETUVAR fish_color_escape:\x230088a8
 SETUVAR fish_color_history_current:\x2d\x2dbold
-SETUVAR fish_color_host:818cf8
-SETUVAR fish_color_host_remote:86efac
+SETUVAR fish_color_host:7aa2f7
+SETUVAR fish_color_host_remote:9ece6a
 SETUVAR fish_color_keyword:\x23bb9af7
 SETUVAR fish_color_match:\x2d\x2dbackground\x3d\x237fbfff
 SETUVAR fish_color_normal:\x23d3dae3
@@ -21,8 +21,8 @@ SETUVAR fish_color_quote:\x23fdbc4b
 SETUVAR fish_color_redirection:\x237fbfff
 SETUVAR fish_color_search_match:\x231a1c20\x1e\x2d\x2dbackground\x3d\x23fdbc4b
 SETUVAR fish_color_selection:\x231a1c20\x1e\x2d\x2dbold\x1e\x2d\x2dbackground\x3d\x23fdbc4b
-SETUVAR fish_color_status:f87171
-SETUVAR fish_color_user:67e8f9
+SETUVAR fish_color_status:f7768e
+SETUVAR fish_color_user:7dcfff
 SETUVAR fish_color_valid_path:\x2d\x2dunderline
 SETUVAR fish_pager_color_completion:\x23d3dae3
 SETUVAR fish_pager_color_description:\x238b9199

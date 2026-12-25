@@ -1672,6 +1672,15 @@ EOF
     else
         fail "sync_theme.sh syncs GTK3/GTK4 CSS and preserves settings.ini keys from palettes.json"
     fi
+
+    # 29. All 16 Hyprland theme presets have unique active_border color gradients
+    dup_borders="$(grep -hE '\bactive_border\b' "${ROOT_DIR}/dotfiles/hypr/themes/presets/"*.lua | tr -d '[:space:]' | sort | uniq -d)"
+    preset_border_cnt="$(grep -hcE '\bactive_border\b' "${ROOT_DIR}/dotfiles/hypr/themes/presets/"*.lua | awk '{s+=$1} END{print s}')"
+    if [[ "${preset_border_cnt}" -eq 16 && -z "${dup_borders}" ]]; then
+        ok
+    else
+        fail "All 16 Hyprland theme presets define unique active_border gradients" "count=${preset_border_cnt} dups=${dup_borders}"
+    fi
 }
 
 
